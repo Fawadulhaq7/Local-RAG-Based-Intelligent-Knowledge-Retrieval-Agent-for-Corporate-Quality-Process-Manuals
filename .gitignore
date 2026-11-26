@@ -1,0 +1,17 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Data (PDFs and processed chunks are not committed)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Vector database
+chroma_db/
+
+# Secrets and local settings
+.env
+.vscode/
