@@ -4,7 +4,7 @@ Q02,test,paraphrased,"A lab test result falls outside the specification. What sh
 Q03,dev,scenario,All analysts on an HPLC system log in with the same username and password. Why is this a problem?,2,1,,,7,,9,,1,1
 Q04,test,literal,"Under 21 CFR 211.192, who must review and approve drug production and control records?",1,2,8,,2,3,6,3,,6
 Q07,test,literal,"According to EU GMP Annex 11, what must happen when GMP-relevant data in a computerised system is changed or deleted?",2,1,2,2,2,2,2,3,2,
-Q08,dev,scenario,Our QA head wants to approve batch records with an electronic signature instead of a paper one. What must the electronic signature do to be acceptable?,1,8,6,,2,5,2,5,1,2
+Q08,dev,scenario,Our QA head wants to approve batch records with an electronic signature instead of a paper one. What must the electronic signature do to be acceptable?,1,3,4,4,2,3,2,3,1,2
 Q09,test,paraphrased,"How often should a manufacturer review the quality of each authorised product, and what is the review for?",1,1,2,1,2,1,1,1,1,1
 Q10,test,paraphrased,"Who should take part in periodically checking whether the pharmaceutical quality system works, and what is the goal?",3,8,,,7,,,,1,1
 Q11,dev,scenario,An operator finishes a weighing step and plans to fill in the batch record at the end of the shift. Is that acceptable under EU GMP?,9,,,,,,,,,

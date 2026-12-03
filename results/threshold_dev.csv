@@ -1,0 +1,11 @@
+id,answerable,similarity,question
+Q18,yes,0.8036,"If an out-of-specification result is found on a batch that has already been distributed, how quickly should FDA be notified?"
+Q15,yes,0.781,"Who should review audit trails, and how often?"
+Q08,yes,0.7546,Our QA head wants to approve batch records with an electronic signature instead of a paper one. What must the electronic signature do to be acceptable?
+Q21,yes,0.7521,Why should a company audit its own quality system?
+Q05,no,0.7446,What is the maximum fine the FDA can impose for a data integrity violation?
+Q11,yes,0.6997,An operator finishes a weighing step and plans to fill in the batch record at the end of the shift. Is that acceptable under EU GMP?
+Q24,yes,0.6908,A small API company wants its production manager to also release batches. Is that acceptable under ICH Q7?
+Q34,no,0.643,Our new hires start next month. How many hours of GMP training must each of them complete per year?
+Q33,no,0.6407,What minimum password length does EU GMP Annex 11 require?
+Q03,yes,0.6152,All analysts on an HPLC system log in with the same username and password. Why is this a problem?

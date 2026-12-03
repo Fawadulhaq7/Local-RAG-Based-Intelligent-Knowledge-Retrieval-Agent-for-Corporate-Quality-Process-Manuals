@@ -60,6 +60,12 @@ def main() -> None:
         print("The rest look as relevant as real questions (near misses), "
               "so the LLM's own refusal has to catch them.")
 
+    with Path("results/threshold_dev.csv").open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["id", "answerable", "similarity", "question"])
+        for sim, qid, ans, text in rows:
+            w.writerow([qid, ans, round(sim, 4), text])
+
     settings["min_similarity"] = threshold
     SETTINGS_FILE.parent.mkdir(exist_ok=True)
     SETTINGS_FILE.write_text(json.dumps(settings, indent=2), encoding="utf-8")
