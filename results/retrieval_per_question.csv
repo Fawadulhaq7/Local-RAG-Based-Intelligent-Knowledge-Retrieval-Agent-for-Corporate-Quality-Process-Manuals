@@ -1,0 +1,31 @@
+id,split,style,question,bge_200,bge_450,bm25_200,bm25_450,hybrid_bge_200,hybrid_bge_450,hybrid_minilm_200,hybrid_minilm_450,minilm_200,minilm_450
+Q01,test,literal,For how long must batch documentation be kept under EU GMP?,1,1,1,1,1,1,1,1,1,1
+Q02,test,paraphrased,"A lab test result falls outside the specification. What should the lab check first, before throwing away the test solutions?",,7,,2,,1,6,2,7,4
+Q03,dev,scenario,All analysts on an HPLC system log in with the same username and password. Why is this a problem?,2,1,,,7,,9,,1,1
+Q04,test,literal,"Under 21 CFR 211.192, who must review and approve drug production and control records?",1,2,8,,2,3,6,3,,6
+Q07,test,literal,"According to EU GMP Annex 11, what must happen when GMP-relevant data in a computerised system is changed or deleted?",2,1,2,2,2,2,2,3,2,
+Q08,dev,scenario,Our QA head wants to approve batch records with an electronic signature instead of a paper one. What must the electronic signature do to be acceptable?,1,8,6,,2,5,2,5,1,2
+Q09,test,paraphrased,"How often should a manufacturer review the quality of each authorised product, and what is the review for?",1,1,2,1,2,1,1,1,1,1
+Q10,test,paraphrased,"Who should take part in periodically checking whether the pharmaceutical quality system works, and what is the goal?",3,8,,,7,,,,1,1
+Q11,dev,scenario,An operator finishes a weighing step and plans to fill in the batch record at the end of the shift. Is that acceptable under EU GMP?,9,,,,,,,,,
+Q12,test,literal,"Under 21 CFR 211.180, how long must production, control and distribution records be kept?",2,1,,,2,7,2,7,6,3
+Q13,test,paraphrased,What does US drug GMP law say about the qualifications and training of people who make drugs?,1,1,6,,1,5,1,2,1,1
+Q14,test,scenario,A pharmacist phones in a complaint that tablets look discoloured. What does 21 CFR 211.198 require the company to do with this complaint?,7,3,2,2,1,1,1,1,1,1
+Q15,dev,paraphrased,"Who should review audit trails, and how often?",1,1,1,1,1,1,1,1,1,1
+Q16,test,literal,How does the FDA define static and dynamic records?,1,1,1,2,1,1,1,1,1,1
+Q17,test,paraphrased,Can a lab keep retesting a sample until it gets a passing result?,1,2,1,1,1,1,1,1,1,1
+Q18,dev,paraphrased,"If an out-of-specification result is found on a batch that has already been distributed, how quickly should FDA be notified?",1,1,1,1,1,1,1,1,1,1
+Q19,test,literal,What are the three stages of process validation in the FDA guidance?,1,2,2,1,2,1,3,1,9,1
+Q20,test,scenario,"The same labelling error has happened three times this year. Which quality system tool should the company use, and what is its aim?",,,,,,5,,,,
+Q21,dev,paraphrased,Why should a company audit its own quality system?,1,1,1,1,1,1,1,1,1,1
+Q22,test,literal,What are the two enablers of the ICH Q10 pharmaceutical quality system?,,2,1,2,,3,6,7,9,6
+Q23,test,paraphrased,What three main goals should a company reach by implementing the ICH Q10 model?,2,1,1,1,2,1,6,2,,4
+Q24,dev,scenario,A small API company wants its production manager to also release batches. Is that acceptable under ICH Q7?,,,,,,,4,6,5,10
+Q25,test,literal,How long should reserve samples of each API batch be kept under ICH Q7?,1,1,1,1,1,1,1,1,1,1
+Q26,test,paraphrased,What minimum quality must water used in API manufacturing meet?,1,1,1,1,1,1,1,1,1,1
+Q27,test,literal,What are the two primary principles of quality risk management?,1,2,1,1,1,1,2,1,,
+Q28,test,paraphrased,What does the 2023 revision of ICH Q9 say about personal judgement and bias in risk assessments?,2,6,2,2,1,2,3,5,3,
+Q29,test,literal,What does ALCOA+ stand for?,1,1,,2,3,1,4,1,4,3
+Q30,test,paraphrased,How often should a pharmaceutical manufacturer inspect itself for GMP compliance according to WHO?,10,6,,,8,,,,,6
+Q31,test,scenario,A packaging operator keeps a water bottle and lunch next to the packing line. Is this allowed under WHO GMP?,,,2,6,,,,,,
+Q32,test,paraphrased,"Who is responsible for running a product recall, and what should the recall system achieve?",1,1,1,1,1,1,1,1,1,1
