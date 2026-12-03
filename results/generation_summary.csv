@@ -1,0 +1,7 @@
+llm,split,answerable,answered,false_refusals,unanswerable,correct_refusals,gate_refusals,cited,citation_page_hit,invalid_citations,avg_seconds
+llama3.2:3b,test,23,20,3,7,5,0,15,9,2,35.4
+llama3.2:3b,dev,7,6,1,3,2,0,6,3,1,36.4
+llama3.2:3b,all,30,26,4,10,7,0,21,12,3,35.6
+qwen2.5:7b,test,23,18,5,7,7,0,18,16,0,71.1
+qwen2.5:7b,dev,7,5,2,3,3,0,5,4,0,365.7
+qwen2.5:7b,all,30,23,7,10,10,0,23,20,0,144.8

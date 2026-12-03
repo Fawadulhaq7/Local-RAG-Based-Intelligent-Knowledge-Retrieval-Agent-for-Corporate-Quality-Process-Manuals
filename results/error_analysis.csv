@@ -1,0 +1,7 @@
+type,count,example,cause
+Retrieval miss,6,"Q12 retention under 211.180: gold page ranked 7th; llama answered ""2 years"" (wrong), qwen refused","The gold page was not in the top 5 (Q10, Q12, Q30, Q31); Q30 was still answered from a neighbouring page"
+Invented answer to a near-miss question,2,"Q35: ""A full-scale OOS investigation should be completed within 3 working days"" (the manuals give no such limit)",llama only. The small model fills the gap from passages on a related topic instead of refusing; qwen refused all 7
+PDF artefact copied,2,"Q17: ""the maximum number of retests ... should be 8""",Both models. A footnote marker 8 was glued into the sentence during PDF text extraction
+Incomplete answer,3,"Q01: gives the 5-year rule for trial products, misses the 1-year-after-expiry rule",The answer uses one retrieved rule and skips the second one on the same page
+False refusal with the answer retrieved,4,Q20: corrective action was on the retrieved page but qwen replied Not found,"qwen Q20, Q28; llama Q14, Q28. The strict refusal rule makes the model refuse when the wording differs from the question"
+Citation problems,7,Q04: correct answer with no [S#] tag; Q07: cites [S9] when only S1 to S5 exist,"llama only (5 uncited, 2 invalid). The 3B model does not follow the citation format reliably"

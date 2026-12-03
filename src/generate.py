@@ -101,7 +101,14 @@ class Generator:
         self.retriever = retriever or HybridRetriever(
             model=self.settings["retriever_model"], size=self.settings["chunk_size"])
 
-    def answer(self, question: str) -> dict:
+    def stream(self, question: str):
+        """Run the pipeline step by step and yield events as they happen (used by the app).
+
+        Events, in order:
+            {"event": "retrieved", "retrieved": [...], "similarity": 0.78, "t": seconds}
+            {"event": "token", "text": "The", "t": seconds}           (many; not after a gate refusal)
+            {"event": "done", "result": {...same dict as answer()...}}
+        """
         start = time.time()
         chunks, similarity = self.retriever.retrieve(question, k=self.settings["top_k"])
         retrieved = [{"source": f"S{i}", "doc": c["doc"], "pages": c["pages"], "chunk_id": c["chunk_id"]}
@@ -110,32 +117,55 @@ class Generator:
             "question": question, "llm": self.llm, "similarity": round(similarity, 4),
             "retrieved": retrieved, "citations": [], "invalid_citations": [],
         }
+        yield {"event": "retrieved", "retrieved": retrieved, "similarity": similarity,
+               "t": round(time.time() - start, 3)}
 
         # GATE: nothing in the manuals looks related, so refuse without asking the LLM
         if similarity < self.settings["min_similarity"]:
-            return {**result, "answer": REFUSAL, "refused": True, "refused_by": "retrieval gate",
-                    "seconds": round(time.time() - start, 2)}
+            yield {"event": "done", "result": {**result, "answer": REFUSAL, "refused": True,
+                                               "refused_by": "retrieval gate",
+                                               "seconds": round(time.time() - start, 2)}}
+            return
 
-        response = ollama.chat(
+        text, final = "", {}
+        for part in ollama.chat(
             model=self.llm,
             messages=[{"role": "system", "content": SYSTEM_PROMPT},
                       {"role": "user", "content": build_prompt(question, chunks)}],
             options=LLM_OPTIONS,
-        )
-        answer = response["message"]["content"].strip()
+            keep_alive="60m",                 # keep the model in memory between questions (no reload wait)
+            stream=True,                      # tokens arrive one by one as the model writes them
+        ):
+            piece = part["message"]["content"]
+            if piece:
+                text += piece
+                yield {"event": "token", "text": piece, "t": round(time.time() - start, 3)}
+            if part.get("done"):
+                final = part
+
+        answer = text.strip()
         refused = is_refusal(answer)
         cited = extract_citations(answer)
-        return {
+        yield {"event": "done", "result": {
             **result,
             "answer": answer,
             "refused": refused,
             "refused_by": "llm" if refused else None,
             "citations": [retrieved[n - 1] for n in cited if 1 <= n <= len(retrieved)],
             "invalid_citations": [f"S{n}" for n in cited if not 1 <= n <= len(retrieved)],
-            "prompt_tokens": response.get("prompt_eval_count"),
-            "answer_tokens": response.get("eval_count"),
+            "prompt_tokens": final.get("prompt_eval_count"),
+            "answer_tokens": final.get("eval_count"),
+            # Ollama reports durations in nanoseconds
+            "reading_seconds": round((final.get("prompt_eval_duration") or 0) / 1e9, 2),
+            "writing_seconds": round((final.get("eval_duration") or 0) / 1e9, 2),
             "seconds": round(time.time() - start, 2),
-        }
+        }}
+
+    def answer(self, question: str) -> dict:
+        """The whole pipeline in one call: returns the final result dict."""
+        for event in self.stream(question):
+            if event["event"] == "done":
+                return event["result"]
 
 
 def main() -> None:

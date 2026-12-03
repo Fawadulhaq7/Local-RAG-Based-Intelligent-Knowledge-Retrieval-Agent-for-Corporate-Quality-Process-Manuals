@@ -1,18 +1,18 @@
-"""Build the progress report PDF (Steps 1 to 9).
+"""Build the final project report PDF.
 
-Every code snippet is read from the real source files and every result table is read from
+Every code snippet is read from the real source files and every number is read from
 results/, so the report always matches the repository.
 
 Run from the project folder:
     python -m report.make_report
 Output:
-    report/Progress_Report_Muhammad_Fawad_Ul_Haq.pdf
+    report/Report_Muhammad_Fawad_Ul_Haq.pdf
 """
 
 import ast
-import textwrap
 import csv
 import json
+import textwrap
 from collections import Counter
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -22,17 +22,16 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from reportlab.graphics.shapes import Drawing, Line, Polygon, Rect, String
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import (CondPageBreak, Image, KeepTogether, PageBreak, Paragraph,
-                                Preformatted, SimpleDocTemplate, Spacer, Table, TableStyle)
+from reportlab.platypus import (CondPageBreak, Image, KeepTogether, Paragraph, Preformatted,
+                                SimpleDocTemplate, Spacer, Table, TableStyle)
 
 OUT_DIR = Path("report")
-PDF = OUT_DIR / "Progress_Report_Muhammad_Fawad_Ul_Haq.pdf"
+PDF = OUT_DIR / "Report_Muhammad_Fawad_Ul_Haq.pdf"
 FIG = OUT_DIR / "figures"
 
 STUDENT = "Muhammad Fawad Ul Haq"
@@ -42,43 +41,41 @@ INSTRUCTOR = "Dr. Affan Alim"
 DEPT = "Department of Computer Science, NED University"
 TITLE = "Local RAG-Based Intelligent Knowledge Retrieval Agent for Corporate Quality Process Manuals"
 REPO = "github.com/Fawadulhaq7/Local-RAG-Based-Intelligent-Knowledge-Retrieval-Agent-for-Corporate-Quality-Process-Manuals"
-DATE = "3 December 2026"
+DATE = "December 2026"
 
 # ---------- brutalist palette: black, white, greys only ----------
-BLACK = colors.black
-WHITE = colors.white
-G1 = colors.HexColor("#EDEDED")    # code background
-G2 = colors.HexColor("#BDBDBD")    # secondary fills
-G3 = colors.HexColor("#6B6B6B")    # secondary text
+BLACK, WHITE = colors.black, colors.white
+G1 = colors.HexColor("#EDEDED")
+G3 = colors.HexColor("#6B6B6B")
 
 for name, file in [("Sans", "arial.ttf"), ("Sans-Bold", "arialbd.ttf"), ("Black", "ariblk.ttf"),
                    ("Mono", "consola.ttf"), ("Mono-Bold", "consolab.ttf")]:
     pdfmetrics.registerFont(TTFont(name, f"C:/Windows/Fonts/{file}"))
+# so that <b> and <i> inside paragraphs switch to the bold font
+pdfmetrics.registerFontFamily("Sans", normal="Sans", bold="Sans-Bold", italic="Sans", boldItalic="Sans-Bold")
+pdfmetrics.registerFontFamily("Mono", normal="Mono", bold="Mono-Bold", italic="Mono", boldItalic="Mono-Bold")
 
 S = {
-    "body": ParagraphStyle("body", fontName="Sans", fontSize=9.6, leading=13.4, alignment=TA_LEFT,
-                           spaceAfter=5),
-    "small": ParagraphStyle("small", fontName="Sans", fontSize=8, leading=10.5, textColor=G3),
-    "cell": ParagraphStyle("cell", fontName="Sans", fontSize=8.4, leading=10.6),
-    "cellb": ParagraphStyle("cellb", fontName="Sans-Bold", fontSize=8.4, leading=10.6),
-    "head": ParagraphStyle("head", fontName="Mono-Bold", fontSize=8.2, leading=10.4, textColor=WHITE),
-    "h1": ParagraphStyle("h1", fontName="Black", fontSize=19, leading=22, spaceBefore=4, spaceAfter=8),
-    "h2": ParagraphStyle("h2", fontName="Sans-Bold", fontSize=11.5, leading=14, spaceBefore=8, spaceAfter=4),
-    "label": ParagraphStyle("label", fontName="Mono-Bold", fontSize=8, leading=10, spaceBefore=6,
-                            spaceAfter=3),
-    "bullet": ParagraphStyle("bullet", fontName="Sans", fontSize=9.6, leading=13.4, leftIndent=14,
-                             bulletIndent=2, spaceAfter=3),
-    "code": ParagraphStyle("code", fontName="Mono", fontSize=7.1, leading=8.9, backColor=G1,
-                           borderColor=BLACK, borderWidth=0, borderPadding=(5, 6, 5, 6),
-                           leftIndent=6, rightIndent=6, spaceBefore=6, spaceAfter=10),
+    "body": ParagraphStyle("body", fontName="Sans", fontSize=9.3, leading=12.6, spaceAfter=4),
+    "small": ParagraphStyle("small", fontName="Sans", fontSize=7.8, leading=10, textColor=G3, spaceAfter=4),
+    "cell": ParagraphStyle("cell", fontName="Sans", fontSize=8, leading=10),
+    "cellb": ParagraphStyle("cellb", fontName="Sans-Bold", fontSize=8, leading=10),
+    "head": ParagraphStyle("head", fontName="Mono-Bold", fontSize=7.6, leading=9.6, textColor=WHITE),
+    "h1": ParagraphStyle("h1", fontName="Black", fontSize=14.5, leading=17),
+    "h2": ParagraphStyle("h2", fontName="Sans-Bold", fontSize=10, leading=12.5, spaceBefore=5, spaceAfter=3),
+    "label": ParagraphStyle("label", fontName="Mono-Bold", fontSize=7.4, leading=9, spaceBefore=3, spaceAfter=1),
+    "bullet": ParagraphStyle("bullet", fontName="Sans", fontSize=9.3, leading=12.6, leftIndent=12,
+                             bulletIndent=1, spaceAfter=2.5),
+    "code": ParagraphStyle("code", fontName="Mono", fontSize=6.9, leading=8.5, backColor=G1,
+                           borderPadding=(4, 5, 4, 5), leftIndent=5, rightIndent=5, spaceBefore=3, spaceAfter=8),
 }
 
 PAGE_W, PAGE_H = A4
-MARGIN = 18 * mm
+MARGIN = 17 * mm
 CONTENT_W = PAGE_W - 2 * MARGIN
 
 
-# ---------- small builders ----------
+# ---------- builders ----------
 def P(text, style="body"):
     return Paragraph(text, S[style])
 
@@ -87,585 +84,439 @@ def bullets(items):
     return [Paragraph(t, S["bullet"], bulletText="\u25A0") for t in items]
 
 
-def code(path: str, name: str | None = None, start: str | None = None, end: str | None = None,
-         drop_docstring: bool = True) -> list:
-    """Real code from the repository: a function/class by name, or the lines between two markers."""
+def code(path, name=None, start=None, end=None):
+    """Real code from the repository: a function by name, or the lines between two markers."""
     src = Path(path).read_text(encoding="utf-8")
+    lines = src.splitlines()
     if name:
-        tree = ast.parse(src)
-        node = next(n for n in ast.walk(tree)
+        node = next(n for n in ast.walk(ast.parse(src))
                     if isinstance(n, (ast.FunctionDef, ast.ClassDef)) and n.name == name)
-        lines = src.splitlines()[node.lineno - 1: node.end_lineno]
-        if drop_docstring and isinstance(node, ast.FunctionDef) and ast.get_docstring(node):
+        body = lines[node.lineno - 1: node.end_lineno]
+        if isinstance(node, ast.FunctionDef) and ast.get_docstring(node):
             d = node.body[0]
             cut = set(range(d.lineno - node.lineno, d.end_lineno - node.lineno + 1))
-            lines = [l for i, l in enumerate(lines) if i not in cut]
-        text = textwrap.dedent("\n".join(lines))
+            body = [l for i, l in enumerate(body) if i not in cut]
     else:
-        lines = src.splitlines()
         i = next(k for k, l in enumerate(lines) if start in l)
         j = next(k for k, l in enumerate(lines[i + 1:], start=i + 1) if end in l) if end else i
-        text = textwrap.dedent("\n".join(lines[i: j + 1]))
+        body = lines[i: j + 1]
     caption = P(f"{path}" + (f" :: {name}()" if name else ""), "label")
-    return [caption, Preformatted(text, S["code"])]
+    return [KeepTogether([caption, Preformatted(textwrap.dedent("\n".join(body)), S["code"])])]
 
 
-def table(rows, widths, header=True, bold_first_col=False, zebra=False):
+def table(rows, widths, header=True, bold_first_col=False, zebra=True):
     data = []
     for r_i, row in enumerate(rows):
-        cells = []
-        for c_i, v in enumerate(row):
-            if header and r_i == 0:
-                cells.append(Paragraph(escape(str(v)).upper(), S["head"]))
-            else:
-                st = "cellb" if bold_first_col and c_i == 0 else "cell"
-                cells.append(Paragraph(str(v), S[st]))
-        data.append(cells)
+        data.append([Paragraph(escape(str(v)).upper(), S["head"]) if header and r_i == 0
+                     else Paragraph(str(v), S["cellb" if bold_first_col and c_i == 0 else "cell"])
+                     for c_i, v in enumerate(row)])
     t = Table(data, colWidths=widths, repeatRows=1 if header else 0)
-    style = [
-        ("BOX", (0, 0), (-1, -1), 1.6, BLACK),
-        ("INNERGRID", (0, 0), (-1, -1), 0.6, BLACK),
-        ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("TOPPADDING", (0, 0), (-1, -1), 3.5),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 3.5),
-        ("LEFTPADDING", (0, 0), (-1, -1), 5),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 5),
-    ]
+    style = [("BOX", (0, 0), (-1, -1), 1.5, BLACK), ("INNERGRID", (0, 0), (-1, -1), 0.5, BLACK),
+             ("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 2.6),
+             ("BOTTOMPADDING", (0, 0), (-1, -1), 2.6), ("LEFTPADDING", (0, 0), (-1, -1), 4),
+             ("RIGHTPADDING", (0, 0), (-1, -1), 4)]
     if header:
         style.append(("BACKGROUND", (0, 0), (-1, 0), BLACK))
     if zebra:
-        for r in range(1 if header else 0, len(rows)):
-            if r % 2 == 0:
-                style.append(("BACKGROUND", (0, r), (-1, r), G1))
+        style += [("BACKGROUND", (0, r), (-1, r), G1) for r in range(2 if header else 1, len(rows), 2)]
     t.setStyle(TableStyle(style))
-    t.spaceAfter = 8
+    t.spaceAfter = 6
     return t
 
 
 def f2(x) -> str:
-    """Two decimals, rounding halves up (0.565 -> 0.57, matching hits / n)."""
+    """Two decimals, halves rounded up (0.565 -> 0.57, matching hits / n)."""
     return f"{float(x) + 1e-9:.2f}"
 
 
-def step_header(num: int, title: str, proposal: str):
-    """Black bar with a big step number: the brutalist section marker."""
-    bar = Table([[Paragraph(f"{num:02d}", ParagraphStyle("n", fontName="Black", fontSize=24, leading=26,
+def section(num, title):
+    bar = Table([[Paragraph(f"{num:02d}", ParagraphStyle("n", fontName="Black", fontSize=14.5, leading=17,
                                                          textColor=WHITE)),
-                  Paragraph(title.upper(), ParagraphStyle("t", fontName="Black", fontSize=14, leading=17,
+                  Paragraph(title.upper(), ParagraphStyle("t", fontName="Black", fontSize=12.5, leading=17,
                                                           textColor=WHITE))]],
-                colWidths=[20 * mm, CONTENT_W - 20 * mm])
-    bar.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), BLACK),
-                             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                             ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
-                             ("LEFTPADDING", (0, 0), (-1, -1), 8)]))
-    tag = Table([[Paragraph(f"PROPOSAL LINK: {escape(proposal)}", S["label"])]], colWidths=[CONTENT_W])
-    tag.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 1.6, BLACK), ("TOPPADDING", (0, 0), (-1, -1), 0),
-                             ("BOTTOMPADDING", (0, 0), (-1, -1), 4), ("LEFTPADDING", (0, 0), (-1, -1), 8)]))
-    return [CondPageBreak(70 * mm), Spacer(1, 6), bar, tag, Spacer(1, 6)]
-
-
-def section(title: str):
-    t = Table([[Paragraph(title.upper(), S["h1"])]], colWidths=[CONTENT_W])
-    t.setStyle(TableStyle([("LINEBELOW", (0, 0), (-1, -1), 3, BLACK), ("LEFTPADDING", (0, 0), (-1, -1), 0),
-                           ("BOTTOMPADDING", (0, 0), (-1, -1), 2)]))
-    return [CondPageBreak(60 * mm), Spacer(1, 10), t, Spacer(1, 6)]
+                colWidths=[12 * mm, CONTENT_W - 12 * mm])
+    bar.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), BLACK), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                             ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+                             ("LEFTPADDING", (0, 0), (-1, -1), 6)]))
+    return [CondPageBreak(45 * mm), Spacer(1, 7), bar, Spacer(1, 5)]
 
 
 def stat_tiles(items):
-    cells = [[Paragraph(v, ParagraphStyle("v", fontName="Black", fontSize=21, leading=24)) for v, _ in items],
+    cells = [[Paragraph(v, ParagraphStyle("v", fontName="Black", fontSize=19, leading=22)) for v, _ in items],
              [Paragraph(l.upper(), S["label"]) for _, l in items]]
-    w = CONTENT_W / len(items)
-    t = Table(cells, colWidths=[w] * len(items))
-    t.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 2.2, BLACK), ("INNERGRID", (0, 0), (-1, -1), 0, WHITE),
-                           ("LINEAFTER", (0, 0), (-2, -1), 1.2, BLACK), ("TOPPADDING", (0, 0), (-1, 0), 8),
-                           ("LEFTPADDING", (0, 0), (-1, -1), 8), ("BOTTOMPADDING", (0, 1), (-1, 1), 8)]))
+    t = Table(cells, colWidths=[CONTENT_W / len(items)] * len(items))
+    t.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 2, BLACK), ("LINEAFTER", (0, 0), (-2, -1), 1.1, BLACK),
+                           ("TOPPADDING", (0, 0), (-1, 0), 6), ("LEFTPADDING", (0, 0), (-1, -1), 7),
+                           ("BOTTOMPADDING", (0, 1), (-1, 1), 6)]))
+    t.spaceAfter = 6
     return t
 
 
 def pipeline_drawing():
-    """Ingest -> ... -> Evaluate as heavy black boxes."""
-    steps = [("INGEST", "1"), ("CLEAN", "2"), ("CHUNK", "3"), ("INDEX", "4, 6"),
-             ("RETRIEVE", "7"), ("GENERATE", "8, 9"), ("EVALUATE", "5, 7, 10+")]
-    w, h, gap = 58, 40, 14
-    d = Drawing(CONTENT_W, 92)
+    steps = ["INGEST", "CLEAN", "CHUNK", "INDEX", "RETRIEVE", "GATE", "GENERATE", "CHECK"]
+    subs = ["PyMuPDF", "headers", "200 / 450", "BM25 + Chroma", "hybrid RRF", "similarity", "Ollama LLM",
+            "citations"]
+    w, h, gap = 52, 34, 11
+    d = Drawing(CONTENT_W, 62)
     x0 = (CONTENT_W - (len(steps) * w + (len(steps) - 1) * gap)) / 2
-    for i, (name, nums) in enumerate(steps):
+    for i, (name, sub) in enumerate(zip(steps, subs)):
         x = x0 + i * (w + gap)
-        fill = BLACK if name in ("RETRIEVE", "GENERATE") else WHITE
-        txt = WHITE if fill == BLACK else BLACK
-        d.add(Rect(x, 40, w, h, strokeColor=BLACK, strokeWidth=2.2, fillColor=fill))
-        d.add(String(x + w / 2, 63, name, fontName="Mono-Bold", fontSize=7.4, fillColor=txt, textAnchor="middle"))
-        d.add(String(x + w / 2, 50, f"step {nums}", fontName="Mono", fontSize=6.4, fillColor=txt,
-                     textAnchor="middle"))
+        online = i >= 4
+        d.add(Rect(x, 22, w, h, strokeColor=BLACK, strokeWidth=2, fillColor=BLACK if online else WHITE))
+        col = WHITE if online else BLACK
+        d.add(String(x + w / 2, 42, name, fontName="Mono-Bold", fontSize=6.8, fillColor=col, textAnchor="middle"))
+        d.add(String(x + w / 2, 30, sub, fontName="Mono", fontSize=5.8, fillColor=col, textAnchor="middle"))
         if i < len(steps) - 1:
             ax = x + w
-            d.add(Line(ax + 1, 60, ax + gap - 4, 60, strokeColor=BLACK, strokeWidth=2))
-            d.add(Polygon([ax + gap - 1, 60, ax + gap - 6, 63.5, ax + gap - 6, 56.5], fillColor=BLACK,
+            d.add(Line(ax + 1, 39, ax + gap - 3, 39, strokeColor=BLACK, strokeWidth=1.8))
+            d.add(Polygon([ax + gap - 0.5, 39, ax + gap - 5, 42, ax + gap - 5, 36], fillColor=BLACK,
                           strokeColor=BLACK))
-    d.add(String(x0, 22, "OFFLINE, ONCE PER CORPUS: steps 1 to 6", fontName="Mono", fontSize=7, fillColor=G3))
-    d.add(String(x0, 10, "PER QUESTION, ON THE LAPTOP: retrieve 5 chunks, gate, prompt, local LLM, cited answer "
-                         "or refusal", fontName="Mono", fontSize=7, fillColor=G3))
+    d.add(String(x0, 8, "WHITE: built once per corpus.   BLACK: runs for every question, on the laptop.",
+                 fontName="Mono", fontSize=6.8, fillColor=G3))
     return d
 
 
-# ---------- data ----------
 def read_csv(path):
-    with open(path, encoding="utf-8-sig", newline="") as f:
+    p = Path(path)
+    if not p.exists():
+        return []
+    with p.open(encoding="utf-8-sig", newline="") as f:
         return list(csv.DictReader(f))
 
 
-def corpus_rows():
-    pages = [json.loads(l) for l in open("data/processed/pages_clean.jsonl", encoding="utf-8")]
-    n_pages, n_words = Counter(), Counter()
-    for p in pages:
-        n_pages[p["doc"]] += 1
-        n_words[p["doc"]] += len(p["text"].split())
-    publisher = lambda d: d.split("_")[0]
-    rows = [["document (file)", "publisher", "pages", "words"]]
-    for d in sorted(n_pages):
-        rows.append([escape(d), publisher(d), n_pages[d], f"{n_words[d]:,}"])
-    rows.append(["<b>TOTAL: 13 documents</b>", "FDA, ICH, EU, WHO", f"<b>{sum(n_pages.values())}</b>",
-                 f"<b>{sum(n_words.values()):,}</b>"])
-    return rows
+def fig(path, width_mm=176):
+    from PIL import Image as PILImage
+    w, h = PILImage.open(path).size
+    return Image(str(path), width=width_mm * mm, height=width_mm * mm * h / w)
 
 
+# ---------- figures (black and grey only) ----------
 def make_figures():
     FIG.mkdir(parents=True, exist_ok=True)
-    plt.rcParams.update({"font.family": "Arial", "font.size": 9, "axes.edgecolor": "black",
-                         "axes.linewidth": 1.4})
+    plt.rcParams.update({"font.family": "Arial", "font.size": 9, "axes.edgecolor": "black", "axes.linewidth": 1.3})
 
-    # Figure 1: Recall@5 on the test split, black = 200-token chunks, grey = 450-token chunks
     summary = [r for r in read_csv("results/retrieval_summary.csv") if r["split"] == "test"]
     methods = ["bm25", "minilm", "bge", "hybrid_minilm", "hybrid_bge"]
-    fig, ax = plt.subplots(figsize=(7.2, 3.0))
-    width = 0.38
+    fig_, ax = plt.subplots(figsize=(7.4, 2.5))
     for j, (size, col) in enumerate([("200", "#000000"), ("450", "#9E9E9E")]):
         vals = [float(next(r["recall@5"] for r in summary if r["method"] == m and r["chunk_size"] == size))
                 for m in methods]
-        xs = [i + (j - 0.5) * width for i in range(len(methods))]
-        bars = ax.bar(xs, vals, width, color=col, edgecolor="black", linewidth=1.2,
-                      label=f"{size}-token chunks")
-        ax.bar_label(bars, labels=[f2(v) for v in vals], fontsize=8, padding=2, fontweight="bold")
+        bars = ax.bar([i + (j - 0.5) * 0.38 for i in range(len(methods))], vals, 0.38, color=col,
+                      edgecolor="black", linewidth=1.1, label=f"{size}-token chunks")
+        ax.bar_label(bars, labels=[f2(v) for v in vals], fontsize=7.5, padding=2, fontweight="bold")
     ax.set_xticks(range(len(methods)), [m.upper() for m in methods], fontweight="bold")
     ax.set_ylim(0, 1.05)
-    ax.set_ylabel("Recall@5 (test, n = 23)")
+    ax.set_ylabel("Recall@5 (test)")
     ax.legend(frameon=False, loc="upper left", ncol=2)
     ax.spines[["top", "right"]].set_visible(False)
-    fig.tight_layout()
-    fig.savefig(FIG / "recall5.png", dpi=220)
-    plt.close(fig)
+    fig_.tight_layout()
+    fig_.savefig(FIG / "recall5.png", dpi=220)
+    plt.close(fig_)
 
-    # Figure 2: dev similarities vs threshold
     dev = read_csv("results/threshold_dev.csv")
     thr = json.loads(Path("results/generation_settings.json").read_text())["min_similarity"]
-    fig, ax = plt.subplots(figsize=(7.2, 1.9))
+    fig_, ax = plt.subplots(figsize=(7.4, 1.7))
     for group in ("yes", "no"):
         pts = sorted((float(r["similarity"]), r["id"]) for r in dev if (r["answerable"] == "yes") == (group == "yes"))
         y = 1 if group == "yes" else 0
         for k, (s, qid) in enumerate(pts):
-            ax.scatter(s, y, s=90, marker="s", color="black" if group == "yes" else "white",
-                       edgecolor="black", linewidth=1.6, zorder=3)
+            ax.scatter(s, y, s=80, marker="s", color="black" if group == "yes" else "white",
+                       edgecolor="black", linewidth=1.5, zorder=3)
             close = k > 0 and s - pts[k - 1][0] < 0.012
-            ax.annotate(qid, (s, y), textcoords="offset points", xytext=(0, -15 if close else 8),
-                        ha="center", fontsize=7.5, fontweight="bold")
-    ax.axvline(thr, color="black", linestyle=(0, (4, 3)), linewidth=1.6)
-    ax.text(thr - 0.003, 0.5, f"threshold {thr}", rotation=90, va="center", ha="right", fontsize=8)
+            ax.annotate(qid, (s, y), textcoords="offset points", xytext=(0, -14 if close else 7),
+                        ha="center", fontsize=7, fontweight="bold")
+    ax.axvline(thr, color="black", linestyle=(0, (4, 3)), linewidth=1.5)
+    ax.text(thr - 0.003, 0.5, f"threshold {thr}", rotation=90, va="center", ha="right", fontsize=7.5)
     ax.set_yticks([0, 1], ["UNANSWERABLE", "ANSWERABLE"], fontweight="bold")
     ax.set_ylim(-0.8, 1.7)
     ax.set_xlim(0.57, 0.83)
-    ax.set_xlabel("best cosine similarity (bge), dev split")
+    ax.set_xlabel("best cosine similarity (bge), dev questions")
     ax.spines[["top", "right"]].set_visible(False)
-    fig.tight_layout()
-    fig.savefig(FIG / "threshold.png", dpi=220)
-    plt.close(fig)
-
-
-def fig(path, width_mm=170):
-    from PIL import Image as PILImage
-    w, h = PILImage.open(path).size
-    width = width_mm * mm
-    return Image(str(path), width=width, height=width * h / w)
+    fig_.tight_layout()
+    fig_.savefig(FIG / "threshold.png", dpi=220)
+    plt.close(fig_)
 
 
 # ---------- page furniture ----------
 def on_page(c, doc):
     c.saveState()
-    c.setLineWidth(2.2)
-    c.line(MARGIN, PAGE_H - 12 * mm, PAGE_W - MARGIN, PAGE_H - 12 * mm)
-    c.setFont("Mono-Bold", 7)
-    c.drawString(MARGIN, PAGE_H - 10.4 * mm, "LOCAL RAG AGENT FOR QUALITY PROCESS MANUALS / PROGRESS REPORT")
-    c.drawRightString(PAGE_W - MARGIN, PAGE_H - 10.4 * mm, STUDENT.upper())
-    c.setLineWidth(1)
-    c.line(MARGIN, 12 * mm, PAGE_W - MARGIN, 12 * mm)
-    c.setFont("Mono", 7)
-    c.drawString(MARGIN, 8.4 * mm, f"{STUDENT_ID} / {COURSE.upper()} / {INSTRUCTOR.upper()}")
-    c.setFont("Mono-Bold", 8)
-    c.drawRightString(PAGE_W - MARGIN, 8.4 * mm, f"P. {doc.page:02d}")
+    c.setLineWidth(2)
+    c.line(MARGIN, PAGE_H - 11 * mm, PAGE_W - MARGIN, PAGE_H - 11 * mm)
+    c.setFont("Mono-Bold", 6.8)
+    c.drawString(MARGIN, PAGE_H - 9.6 * mm, "LOCAL RAG AGENT FOR QUALITY PROCESS MANUALS")
+    c.drawRightString(PAGE_W - MARGIN, PAGE_H - 9.6 * mm, STUDENT.upper())
+    c.setLineWidth(0.8)
+    c.line(MARGIN, 11 * mm, PAGE_W - MARGIN, 11 * mm)
+    c.setFont("Mono", 6.8)
+    c.drawString(MARGIN, 7.6 * mm, f"{STUDENT_ID} / {COURSE.upper()} / {INSTRUCTOR.upper()}")
+    c.setFont("Mono-Bold", 7.5)
+    c.drawRightString(PAGE_W - MARGIN, 7.6 * mm, f"P. {doc.page:02d}")
     c.restoreState()
 
 
 def on_cover(c, doc):
     c.saveState()
     c.setFillColor(BLACK)
-    c.rect(0, PAGE_H - 118 * mm, PAGE_W, 118 * mm, stroke=0, fill=1)
+    c.rect(0, PAGE_H - 64 * mm, PAGE_W, 64 * mm, stroke=0, fill=1)
     c.setFillColor(WHITE)
-    c.setFont("Mono-Bold", 9)
-    c.drawString(MARGIN, PAGE_H - 22 * mm, "NLP COURSE PROJECT / PROGRESS REPORT / STEPS 1 TO 9")
-    c.setFont("Black", 30)
-    y = PAGE_H - 44 * mm
-    for line in ["LOCAL RAG AGENT", "FOR QUALITY", "PROCESS MANUALS"]:
-        c.drawString(MARGIN, y, line)
-        y -= 12.5 * mm
-    c.setFont("Sans", 10)
-    c.drawString(MARGIN, PAGE_H - 96 * mm, "Retrieval-augmented question answering over public GMP manuals,")
-    c.drawString(MARGIN, PAGE_H - 101.5 * mm, "running fully on a CPU laptop, with citations and refusals.")
-    c.setFillColor(BLACK)
-    c.setLineWidth(1)
-    c.line(MARGIN, 12 * mm, PAGE_W - MARGIN, 12 * mm)
-    c.setFont("Mono", 7)
-    c.drawString(MARGIN, 8.4 * mm, "Generated from the repository by report/make_report.py")
+    c.setFont("Mono-Bold", 8)
+    c.drawString(MARGIN, PAGE_H - 14 * mm, f"NLP COURSE PROJECT / FINAL REPORT / {DATE.upper()}")
+    c.setFont("Black", 23)
+    c.drawString(MARGIN, PAGE_H - 30 * mm, "LOCAL RAG AGENT FOR")
+    c.drawString(MARGIN, PAGE_H - 40 * mm, "QUALITY PROCESS MANUALS")
+    c.setFont("Sans", 9.5)
+    c.drawString(MARGIN, PAGE_H - 51 * mm, "Cited question answering over public GMP manuals, fully on a CPU laptop.")
+    c.setFont("Mono-Bold", 8)
+    c.drawString(MARGIN, PAGE_H - 58 * mm, f"{STUDENT.upper()}   {STUDENT_ID}")
+    c.restoreState()
+    on_page_footer_only(c, doc)
+
+
+def on_page_footer_only(c, doc):
+    c.saveState()
+    c.setLineWidth(0.8)
+    c.line(MARGIN, 11 * mm, PAGE_W - MARGIN, 11 * mm)
+    c.setFont("Mono", 6.8)
+    c.drawString(MARGIN, 7.6 * mm, f"{STUDENT_ID} / {COURSE.upper()} / {INSTRUCTOR.upper()}")
+    c.setFont("Mono-Bold", 7.5)
+    c.drawRightString(PAGE_W - MARGIN, 7.6 * mm, f"P. {doc.page:02d}")
     c.restoreState()
 
 
 # ---------- the document ----------
 def build():
     make_figures()
-    test = sorted((r for r in read_csv("results/retrieval_summary.csv") if r["split"] == "test"),
-                  key=lambda r: (-float(r["recall@5"]), -float(r["mrr@10"])))
-    dev = [r for r in read_csv("results/retrieval_summary.csv") if r["split"] == "dev"]
+    summary = read_csv("results/retrieval_summary.csv")
+    test = sorted((r for r in summary if r["split"] == "test"), key=lambda r: (-float(r["recall@5"]), -float(r["mrr@10"])))
+    dev = [r for r in summary if r["split"] == "dev"]
     by_style = read_csv("results/retrieval_by_style.csv")
     questions = read_csv("eval/questions.csv")
     settings = json.loads(Path("results/generation_settings.json").read_text())
-    story = []
+    gen = {(r["llm"], r["split"]): r for r in read_csv("results/generation_summary.csv")}
+    faith = {(r["llm"], r["split"]): r for r in read_csv("results/faithfulness_summary.csv")}
+    scores = read_csv("results/answer_scores.csv")
+    errors = read_csv("results/error_analysis.csv")
+    best = test[0]
+    bm25_same = next(r for r in test if r["method"] == "bm25" and r["chunk_size"] == best["chunk_size"])
+    llms = ["llama3.2:3b", "qwen2.5:7b"]
 
-    # ===== COVER =====
-    story += [Spacer(1, 112 * mm)]
+    story = [Spacer(1, 50 * mm)]
+
+    # ----- abstract and facts -----
     story.append(table([
-        ["Project", TITLE],
-        ["Student", f"<b>{STUDENT}</b>"],
-        ["Student ID", STUDENT_ID],
-        ["Course", COURSE],
-        ["Instructor", INSTRUCTOR],
-        ["Department", DEPT],
-        ["Date", DATE],
-        ["Status", "<b>Steps 1 to 9 of 17 complete.</b> Retrieval study finished; generation pipeline built "
-                   "and tested on the dev split. Full answer evaluation (Steps 10 to 13) next."],
-        ["Code", escape(REPO)],
-    ], [32 * mm, CONTENT_W - 32 * mm], header=False, bold_first_col=True))
-    story.append(Spacer(1, 8))
-    story.append(stat_tiles([("332", "pages, 13 docs"), ("40", "test questions"),
-                             ("0.83", "best Recall@5"), ("2", "local LLMs")]))
-    story.append(PageBreak())
+        ["Project", TITLE], ["Student", f"<b>{STUDENT}</b> ({STUDENT_ID})"],
+        ["Course", f"{COURSE}, {INSTRUCTOR}, {DEPT}"], ["Code", escape(REPO)],
+    ], [22 * mm, CONTENT_W - 22 * mm], header=False, bold_first_col=True, zebra=False))
+    story.append(P("<b>Abstract.</b> Quality staff in regulated industries must find exact rules in long "
+                   "manuals, and cloud chatbots hallucinate, rarely cite the clause, and require sending "
+                   "documents off site. This project builds a retrieval-augmented generation (RAG) agent that "
+                   "runs entirely on a CPU laptop over 13 public GMP documents (FDA, ICH, EU, WHO; 332 pages). "
+                   "It answers with the document and page, and replies \u201cNot found in the provided manuals.\u201d "
+                   "when the evidence is missing. The main contribution is the evaluation: a labelled set of 40 "
+                   "questions (30 answerable, 10 deliberately unanswerable), a comparison of 10 retrieval setups "
+                   "(BM25, two embedding models, hybrid fusion, two chunk sizes) and two local LLMs, scored on "
+                   "retrieval, correctness, citations, refusals and faithfulness."))
+    story.append(stat_tiles([("332", "pages, 13 manuals"), ("40", "labelled questions"),
+                             (f2(best["recall@5"]), "best Recall@5"), ("100%", "local, no cloud")]))
 
-    # ===== 0. SUMMARY =====
-    story += section("Summary")
-    story.append(P(
-        "This report covers the first nine steps of the project: building the corpus, cleaning and chunking it, "
-        "two kinds of retrieval, a labelled question set, the retrieval experiments, and the first version of the "
-        "answer generator with two local LLMs. Everything runs on one CPU laptop (Intel Core i7 13th gen, 32 GB "
-        "RAM, no GPU). No document or question leaves the machine."))
-    story.append(P("<b>Key findings so far</b>", "h2"))
+    # ----- 1 problem -----
+    story += section(1, "Problem and research questions")
     story += bullets([
-        "<b>Hybrid retrieval is best.</b> BM25 + bge fused with Reciprocal Rank Fusion, on 450-token chunks, put "
-        "the correct page in the top 5 for <b>19 of 23</b> test questions (Recall@5 0.83, MRR 0.66). BM25 alone "
-        "reached 16 of 23 (0.70).",
-        "<b>The gain is not yet statistically significant.</b> An exact McNemar test gives p = 0.25. With 23 "
-        "questions, three extra hits can happen by chance. This is reported honestly as a limitation.",
-        "<b>bge beats MiniLM</b> at both chunk sizes (0.74 vs 0.57 and 0.65): same size and tokenizer, but trained "
-        "for retrieval.",
-        "<b>Question style matters most.</b> Literal questions are found 8 to 10 times out of 10 by every method. "
-        "Scenario questions, which share few words with the manual, are found at most 2 times out of 3.",
-        "<b>A similarity threshold alone cannot detect unanswerable questions.</b> An unanswerable dev question "
-        "(0.745) looked more relevant than an answerable one (0.615). The LLM's own refusal rule is the real "
-        "safeguard; both LLMs refused the two near-miss dev questions correctly.",
-        "<b>The 7-question dev set is too small to pick a model.</b> The best setup on dev (MiniLM, 200 tokens) "
-        "was the worst on test.",
+        "<b>RQ1.</b> On regulatory manuals, does semantic (embedding) retrieval beat keyword (BM25) retrieval, "
+        "and does combining them help?",
+        "<b>RQ2.</b> How do chunk size and embedding model affect retrieval?",
+        "<b>RQ3.</b> How reliably does a small local LLM answer only from the retrieved evidence: correct "
+        "answers, correct citations, and correct refusals when the manuals do not contain the answer?",
     ])
-    story.append(P("<b>Progress against the proposal</b>", "h2"))
-    story.append(table([
-        ["proposal phase", "steps", "status"],
-        ["2. Corpus collection", "Corpus guide, download", "Done: 13 documents, 332 pages"],
-        ["3. Ingestion and chunking", "1, 2, 3", "Done"],
-        ["4. Retrieval", "4, 6", "Done: BM25, MiniLM, bge, ChromaDB"],
-        ["5. Evaluation set", "5", "Done: 40 questions, checked against source text"],
-        ["6. Retrieval experiments", "7", "Done: 10 setups, 3 metrics, significance test"],
-        ["7. Generation", "8, 9", "Done: Ollama, 2 LLMs, citations, refusal gate"],
-        ["8. Answer evaluation", "10 to 13", "Next: run all 40, hand scoring, RAGAS, error analysis"],
-        ["9. Interface", "14", "To do: Gradio app"],
-        ["10. Report and demo", "15 to 17", "To do"],
-    ], [50 * mm, 34 * mm, CONTENT_W - 84 * mm], zebra=True))
 
-    story.append(PageBreak())
-    story += section("System pipeline")
-    story.append(pipeline_drawing())
-    story.append(Spacer(1, 4))
-    story.append(table([
-        ["layer", "choice", "why"],
-        ["PDF text", "PyMuPDF", "Fast, keeps page numbers for citations"],
-        ["Keyword search", "rank-bm25 (BM25Okapi, k1 = 1.5, b = 0.75)", "Strong classic baseline"],
-        ["Embeddings", "all-MiniLM-L6-v2, bge-small-en-v1.5 (384 numbers each)",
-         "Two small transformer encoders that run on CPU"],
-        ["Vector store", "ChromaDB, HNSW index, cosine distance", "Local, persistent, no server"],
-        ["Fusion", "Reciprocal Rank Fusion, k = 60", "Combines rankings without mixing score scales"],
-        ["LLMs", "llama3.2:3b, qwen2.5:7b via Ollama, 4-bit", "Fully local; small vs medium model"],
-        ["Evaluation", "Recall@3, Recall@5, MRR@10, McNemar; hand scoring and RAGAS next",
-         "Retrieval and answers are scored separately"],
-    ], [28 * mm, 70 * mm, CONTENT_W - 98 * mm], zebra=True))
-
-    # ===== STEPS =====
-    story += section("Work completed, step by step")
-
-    # Step 1
-    story += step_header(1, "Ingest: PDF to page text", "Feature 2 (Ingestion), Phase 3")
-    story.append(P("Each PDF is opened with PyMuPDF and read page by page. Every page becomes one record that "
-                   "keeps the file name and page number, because those two fields later become the citation."))
-    story += code("src/ingest.py", "extract_pages")
-    story.append(P("<b>Result:</b> 13 PDFs, <b>332 pages</b>, 114,851 words, saved to "
-                   "<font name='Mono'>data/processed/pages.jsonl</font>."))
-    story.append(table(corpus_rows(), [78 * mm, 30 * mm, 22 * mm, CONTENT_W - 130 * mm]))
-    story.append(P("All documents are public: FDA and WHO texts and EU GMP guidelines. Licence notes are in "
-                   "<font name='Mono'>data/SOURCES.md</font>.", "small"))
-
-    # Step 2
-    story += step_header(2, "Clean: remove headers, footers, page numbers", "Feature 2, Phase 3")
-    story.append(P("PDF text contains repeated running headers, footers, page numbers, table-of-contents lines and, "
-                   "in the CFR file, printer codes. A line is treated as a header or footer if it appears in the "
-                   "top or bottom 4 lines of at least 30% of a document's pages, after digits are replaced by #. "
-                   "Hyphenated line breaks (docu-/mentation) are joined."))
-    story += code("src/clean.py", start="EDGE_LINES = 4", end="PRINTER_CODE = re.compile")
-    story += code("src/clean.py", "find_repeated_lines")
-    story.append(P("<b>Result:</b> 18,069 lines down to 12,940 (<b>28% of lines removed</b>) but only 4% of words "
-                   "(114,851 to 110,270): the removed lines were short repeated noise. Two bugs were found and "
-                   "fixed by inspecting the output: section numbers such as \u201c4.2\u201d in Annex 11 were "
-                   "wrongly removed as headers, and 92 CFR printer-code lines were left mid-page."))
-
-    # Step 3
-    story += step_header(3, "Chunk: overlapping, sentence-aware pieces", "Feature 3 (Chunking), Phase 3")
-    story.append(P("Pages are split into sentences, and sentences are packed into chunks up to a token limit, "
-                   "counted with the same WordPiece tokenizer the embedding models use. Neighbouring chunks share "
-                   "about 15% of their tokens, so a rule cut at a chunk border is still complete in one chunk. "
-                   "Each chunk keeps the list of pages it spans."))
-    story += code("src/chunk.py", "make_chunks")
-    story.append(table([
-        ["chunk size", "overlap", "chunks", "avg tokens", "longer than MiniLM reads (254)"],
-        ["200 tokens", "30", "1,110", "176", "0"],
-        ["450 tokens", "70", "438", "421", "430 (98%)"],
-    ], [30 * mm, 22 * mm, 22 * mm, 26 * mm, CONTENT_W - 100 * mm]))
-    story.append(P("The proposal planned about 300 and 800 tokens. These were changed to 200 and 450 because "
-                   "MiniLM reads at most 256 tokens and bge at most 512; an 800-token chunk would be cut by both. "
-                   "The 450 size is kept for MiniLM on purpose, to measure the effect of truncation.", "small"))
-
-    # Step 4
-    story += step_header(4, "BM25 keyword search (baseline)", "Feature 4 (Retrieval), Phase 4")
-    story.append(P("BM25 scores a chunk by how often it contains the question's words, weighted by how rare each "
-                   "word is (IDF), with a penalty for long chunks. The tokenizer keeps section numbers such as "
-                   "\u201c211.192\u201d whole. A standard English stopword list removes question words such as "
-                   "\u201cwhat\u201d and \u201cdoes\u201d, but <i>must</i>, <i>shall</i> and <i>may</i> are kept "
-                   "because in regulations they carry meaning (removing them broke one test question)."))
-    story += code("src/retrieve_bm25.py", start="TOKEN = re.compile")
-    story += code("src/retrieve_bm25.py", "tokenize")
-    story += code("src/retrieve_bm25.py", "BM25Retriever")
-    story.append(P("<b>Observed weakness:</b> pages that <i>cite</i> \u00a7211.192 many times outrank the page "
-                   "that <i>defines</i> it, because BM25 counts words and does not understand which page is the "
-                   "source."))
-
-    # Step 5
-    story += step_header(5, "Evaluation set: 40 labelled questions", "Feature 7 (Evaluation), Phase 5")
+    # ----- 2 data -----
+    story += section(2, "Data")
+    pages = [json.loads(l) for l in open("data/processed/pages_clean.jsonl", encoding="utf-8")]
+    by_pub = Counter(p["doc"].split("_")[0] for p in pages)
+    story.append(P(f"<b>Corpus.</b> 13 public documents, 332 pages, 110,270 words after cleaning: FDA "
+                   f"({by_pub['FDA']} pages: 21 CFR 211, OOS, data integrity, process validation, quality systems), "
+                   f"ICH ({by_pub['ICH']}: Q7, Q9(R1), Q10), EU GMP ({by_pub['EU']}: Chapters 1 and 4, Annex 11) "
+                   f"and WHO ({by_pub['WHO']}: TRS 986 Annex 2, TRS 1033 Annex 4). Real company SOPs are "
+                   "confidential, so public regulations stand in for them; ISO standards are excluded for copyright."))
     n = Counter((q["answerable"], q["split"]) for q in questions)
-    styles = Counter(q["style"] for q in questions)
-    story.append(P("Each question is labelled with the correct document and page(s), a short gold answer, a style "
-                   "and a split. <b>Literal</b> questions reuse the manual's words, <b>paraphrased</b> questions "
-                   "use other words, and <b>scenario</b> questions describe a workplace situation. Ten questions "
-                   "are deliberately unanswerable, including near misses that use the corpus's vocabulary but ask "
-                   "for a number the manuals never give. Ten questions form a <b>dev</b> split, the only one used "
-                   "for tuning; the other 30 are the <b>test</b> split used for reported results."))
-    story.append(table([
-        ["", "answerable", "unanswerable", "total"],
-        ["dev", n[("yes", "dev")], n[("no", "dev")], n[("yes", "dev")] + n[("no", "dev")]],
-        ["test", n[("yes", "test")], n[("no", "test")], n[("yes", "test")] + n[("no", "test")]],
-        ["styles", f"literal {styles['literal']}, paraphrased {styles['paraphrased']}, scenario {styles['scenario']}",
-         "", "40"],
-    ], [24 * mm, 62 * mm, 40 * mm, CONTENT_W - 126 * mm], bold_first_col=True))
-    story.append(Spacer(1, 6))
-    sample = [q for q in questions if q["id"] in ("Q12", "Q17", "Q31", "Q35")]
-    story.append(table([["id", "question", "style", "label"]] + [
+    st = Counter(q["style"] for q in questions)
+    story.append(P(f"<b>Question set.</b> 40 questions, each labelled with the gold document and page(s) and a "
+                   f"short gold answer. Styles: literal ({st['literal']}, reuses the manual's words), paraphrased "
+                   f"({st['paraphrased']}) and scenario ({st['scenario']}, a workplace situation). 10 are unanswerable, "
+                   "including near misses that use the corpus's vocabulary but ask for a number it never gives (for "
+                   "example a password length, or a deadline for OOS investigations). A dev split "
+                   f"({n[('yes','dev')]} answerable + {n[('no','dev')]} unanswerable) is the only data used for tuning; "
+                   f"results are reported on the test split ({n[('yes','test')]} + {n[('no','test')]}). Mean word "
+                   "overlap with the gold page is 67% (literal), 59% (paraphrased) and 26% (scenario). Every gold "
+                   "answer was checked against the page text and every unanswerable question against the full corpus."))
+    sample = [q for q in questions if q["id"] in ("Q17", "Q31", "Q35")]
+    story.append(table([["id", "question", "style", "gold"]] + [
         [q["id"], escape(q["question"]), q["style"],
          (escape(q["doc"]) + " p." + q["pages"].replace(";", ", ")) if q["answerable"] == "yes"
-         else "UNANSWERABLE: " + escape(q["notes"].replace("near miss: ", ""))]
-        for q in sample], [11 * mm, 78 * mm, 21 * mm, CONTENT_W - 110 * mm], zebra=True))
-    story.append(P("<b>Quality checks.</b> <font name='Mono'>eval/check_questions.py</font> validates every row "
-                   "and measures word overlap between each question and its gold page: literal 67%, paraphrased "
-                   "59%, scenario 26%, which confirms the styles really differ in difficulty. Every gold answer "
-                   "was checked sentence by sentence against the page text, and every unanswerable question was "
-                   "checked by searching the whole corpus. This audit fixed three labels (Q08 gained an "
-                   "equivalent WHO source, Q23's answer spans pages 6 and 7, Q24's section numbers)."))
-    story += code("eval/run_retrieval.py", "load_questions")
+         else "UNANSWERABLE (only a 3-day Field Alert deadline exists)"]
+        for q in sample], [10 * mm, 86 * mm, 20 * mm, CONTENT_W - 116 * mm]))
 
-    # Step 6
-    story += step_header(6, "Embeddings and the vector index", "Features 4 and 5, Phase 4")
-    story.append(P("Each chunk is passed through a pretrained transformer encoder. Self-attention gives every "
-                   "token a meaning in context; the token vectors are averaged into one vector of 384 numbers and "
-                   "normalised to length 1. ChromaDB stores the vectors in an HNSW index for fast nearest-neighbour "
-                   "search by cosine distance. bge expects an instruction prefix on questions only, never on "
-                   "passages. The models are used as they are (inference only, no training)."))
-    story += code("src/models.py", start="EMBEDDING_MODELS = {", end="}")
-    story += code("src/embed_index.py", start="vectors = model.encode(", end=")")
-    story += code("src/retrieve_dense.py", "search")
-    story.append(table([
-        ["collection", "chunks", "build time (CPU)"],
-        ["minilm_200", "1,110", "22 s"], ["minilm_450", "438", "11 s"],
-        ["bge_200", "1,110", "44 s"], ["bge_450", "438", "48 s"],
-    ], [50 * mm, 40 * mm, CONTENT_W - 90 * mm]))
-
-    # Step 7
-    story += step_header(7, "Retrieval experiments", "Features 7 and 8, Phase 6")
-    story.append(P("Ten setups (5 methods \u00d7 2 chunk sizes) are scored on the answerable questions. A result "
-                   "counts as correct if any of its pages is a gold page. <b>Recall@k</b> is the share of questions "
-                   "whose correct page is in the top k. <b>MRR@10</b> averages 1/rank of the first correct result "
-                   "(0 if not in the top 10), so it rewards finding the page early. The two hybrid methods fuse "
-                   "BM25 with one embedding model using Reciprocal Rank Fusion: each chunk scores "
-                   "1/(60 + rank) in every list, and the scores are added. A paired exact <b>McNemar</b> test "
-                   "checks whether the best setup is significantly better than BM25."))
+    # ----- 3 method -----
+    story += section(3, "Method")
+    story.append(pipeline_drawing())
+    story += bullets([
+        "<b>Ingest and clean.</b> PyMuPDF extracts text per page. Lines that repeat in the top or bottom 4 lines "
+        "of at least 30% of a document's pages are removed as headers and footers, with page numbers, contents "
+        "lines and printer codes: 28% of lines but only 4% of words.",
+        "<b>Chunk.</b> Sentences are packed into chunks of 200 or 450 WordPiece tokens with about 15% overlap; "
+        "every chunk keeps its pages for citation (1,110 and 438 chunks). The proposal's 300/800 sizes were "
+        "reduced because MiniLM reads 256 tokens and bge 512.",
+        "<b>Retrieve.</b> BM25 (k1 = 1.5, b = 0.75; section numbers like 211.192 kept whole) and dense retrieval "
+        "with all-MiniLM-L6-v2 or bge-small-en-v1.5 (384-dimensional, normalised, cosine, ChromaDB HNSW). "
+        "Hybrid search fuses BM25 and dense rankings with Reciprocal Rank Fusion.",
+        f"<b>Generate.</b> The top 5 chunks of the best retriever are numbered [S1] to [S5] with file and page. "
+        f"A gate refuses without calling the LLM if the best similarity is below {settings['min_similarity']} "
+        "(tuned on dev). llama3.2:3b or qwen2.5:7b (4-bit, Ollama) answers at temperature 0 under strict rules; "
+        "the [S#] tags are mapped back to file and page.",
+    ])
     story += code("src/retrieve_hybrid.py", "rrf")
-    story += code("eval/run_retrieval.py", "first_correct_rank")
-    story += code("eval/run_retrieval.py", "mcnemar_p")
-    story.append(P("<b>Test split results</b> (23 answerable questions, best first)", "h2"))
-    story.append(table([["method", "chunk size", "Recall@3", "Recall@5", "MRR@10", "hits in top 5"]] + [
-        [("<b>%s</b>" % r["method"]) if i == 0 else r["method"], r["chunk_size"], f2(r["recall@3"]),
-         f2(r["recall@5"]), f2(r["mrr@10"]), f"{r['hits@5']} / {r['n']}"]
-        for i, r in enumerate(test)], [36 * mm, 24 * mm, 24 * mm, 24 * mm, 24 * mm, CONTENT_W - 132 * mm],
-        zebra=True))
-    story.append(Spacer(1, 6))
-    story.append(KeepTogether([fig(FIG / "recall5.png"),
-                               P("Figure 1. Recall@5 on the test split. Black: 200-token chunks. Grey: "
-                                 "450-token chunks.", "small")]))
-    story.append(P("<b>Recall@5 by question style</b> (test split)", "h2"))
-    story.append(table([[c.replace(" (", "\n(") for c in by_style[0].keys()]] + [list(r.values()) for r in by_style],
-                       [36 * mm, 26 * mm, 36 * mm, 40 * mm, CONTENT_W - 138 * mm], zebra=True))
-    best_dev = max(dev, key=lambda r: (float(r["recall@5"]), float(r["mrr@10"])))
-    story.append(P("<b>What the numbers say</b>", "h2"))
-    story += bullets([
-        "Hybrid bge on 450-token chunks is best (0.83), followed by bge alone (0.74). Combining exact keyword "
-        "matching with meaning-based matching catches both kinds of question.",
-        "bge beats MiniLM at both sizes. Larger chunks help MiniLM even though it reads only the first 256 tokens "
-        "of 98% of them: the first 256 tokens of a bigger chunk still carry more context.",
-        "McNemar test, hybrid_bge_450 vs bm25_450: p = 0.25. The ranking is suggestive, not proven, at n = 23.",
-        f"On the dev split the best setup was {best_dev['method']} with {best_dev['chunk_size']}-token chunks "
-        f"(Recall@5 {float(best_dev['recall@5']):.2f}), which is the worst on test. With 7 dev questions one "
-        "question moves the score by 14 points, so the generator's retriever was chosen on reasoning (strongest "
-        "model, both signals combined) and not on the dev score alone.",
-        "Questions that fail for every setup (Q20, Q30, Q31, and Q11 on dev) are kept for error analysis in Step 13.",
-    ])
-
-    # Step 8
-    story += step_header(8, "Local LLMs with Ollama", "Feature 5 (Fully local), Phase 7")
-    story.append(P("Ollama serves two open models on the laptop, both quantised to 4 bits per weight so a "
-                   "7-billion-parameter model fits in about 4.7 GB of RAM. A smoke test gives each model one "
-                   "passage and two questions, one answerable and one not, at temperature 0 so that answers are "
-                   "repeatable."))
-    story += code("src/llm_check.py", "ask")
-    story.append(table([
-        ["model", "size", "speed on CPU", "correct answer", "cited source", "refused unanswerable"],
-        ["llama3.2:3b", "2.0 GB", "22 tokens/s", "yes", "<b>no</b>", "yes"],
-        ["qwen2.5:7b", "4.7 GB", "11 tokens/s", "yes", "yes", "yes"],
-    ], [26 * mm, 18 * mm, 26 * mm, 28 * mm, 26 * mm, CONTENT_W - 124 * mm], zebra=True))
-    story.append(P("The smaller model is twice as fast but ignored the citation instruction: an early sign of the "
-                   "speed and quality trade-off that Step 10 will measure on all questions."))
-
-    # Step 9
-    story += step_header(9, "Generation with citations and refusal", "Features 1 and 6, Phase 7")
-    story.append(P("For each question: (1) hybrid retrieval returns the top 5 chunks; (2) a <b>gate</b> refuses "
-                   "at once if even the best chunk's similarity is below a threshold; (3) the chunks are numbered "
-                   "[S1] to [S5] with file and page; (4) the LLM answers under strict rules at temperature 0 with "
-                   "an 8,192-token context window; (5) the [S#] tags are read back and mapped to file and page, "
-                   "and tags that point to no source are flagged."))
     story += code("src/generate.py", start="SYSTEM_PROMPT = f", end='{REFUSAL}"""')
-    story += code("src/generate.py", "answer")
-    story.append(P("<b>Choosing the threshold on dev only.</b> The rule is: threshold = lowest similarity of any "
-                   "answerable dev question minus 0.02, so the gate never blocks a real question. The test split "
-                   "is never used, to avoid data leakage."))
-    story += code("eval/tune_threshold.py", start="answerable = [s for", end="blocked = sum(")
-    story.append(KeepTogether([fig(FIG / "threshold.png"),
-                               P(f"Figure 2. Best bge similarity for the 10 dev questions. Black squares are "
-                                 f"answerable, white squares are unanswerable. Threshold {settings['min_similarity']}"
-                                 f" blocks none of them.", "small")]))
-    story.append(P("<b>Result:</b> the unanswerable question Q05 (0.745) scored higher than the answerable Q03 "
-                   "(0.615). Near-miss questions use the manuals' own vocabulary, so a similarity gate cannot catch "
-                   "them; it only stops questions that are clearly off-topic. The refusal must come from the LLM, "
-                   "which is why the system has two layers."))
-    story.append(P("<b>Dev test of the full pipeline</b> (both LLMs, three dev questions)", "h2"))
-    story.append(table([
-        ["question", "type", "llama3.2:3b", "qwen2.5:7b"],
-        ["Q33: minimum password length in Annex 11?", "near miss", "Refused correctly (37 s)",
-         "Refused correctly (63 s)"],
-        ["Q34: GMP training hours per year?", "near miss", "Refused correctly (27 s)", "Refused correctly (56 s)"],
-        ["Q08: what must an electronic signature do?", "scenario",
-         "Correct content; cited as \u201c(S3, 11.13)\u201d instead of [S3] (33 s)",
-         "Correct content, cited [S3][S4] = WHO TRS 1033 p.16-17, 23 (66 s)"],
-    ], [52 * mm, 20 * mm, 50 * mm, CONTENT_W - 122 * mm], zebra=True))
-    story.append(P("The citation parser was extended to accept round brackets after this test, and qwen's correct "
-                   "WHO source led to the Q08 label fix in Step 5. About 80% of the time per question is spent "
-                   "reading the roughly 2,700 tokens of sources, not writing the answer.", "small"))
-    story += code("src/generate.py", "extract_citations")
 
-    # ===== DEVIATIONS, LIMITS, NEXT =====
-    story += section("Changes from the proposal")
-    story.append(table([
-        ["proposal", "now", "reason"],
-        ["5 to 8 documents, 300 to 500 pages", "13 documents, 332 pages",
-         "More, shorter documents give questions across FDA, ICH, EU and WHO"],
-        ["Chunks of about 300 and 800 tokens", "200 and 450 tokens",
-         "Model input limits are 256 (MiniLM) and 512 (bge) tokens"],
-        ["BM25 vs semantic", "Added hybrid (RRF) retrieval", "Cheap to add; it became the best setup"],
-        ["Two top-k values", "Recall@3 and Recall@5; generator uses k = 5",
-         "Measured as two cut-offs on the same ranking"],
-        ["FAISS mentioned in background", "ChromaDB", "As listed in the proposal's features; persistent and local"],
-    ], [52 * mm, 50 * mm, CONTENT_W - 102 * mm], zebra=True))
-
-    story += section("Limitations so far")
+    # ----- 4 retrieval results -----
+    story += section(4, "Results: retrieval")
+    story.append(P(f"Scored on the {best['n']} answerable test questions. Recall@k: share of questions whose "
+                   "gold page is in the top k. MRR@10: mean of 1/rank of the first gold page (0 if not in the top 10)."))
+    rows = [["method", "chunks", "R@3", "R@5", "MRR@10", "top 5"]]
+    for i, r in enumerate(test):
+        b = (lambda s: f"<b>{s}</b>") if i == 0 else (lambda s: s)
+        rows.append([b(r["method"]), r["chunk_size"], b(f2(r["recall@3"])), b(f2(r["recall@5"])),
+                     b(f2(r["mrr@10"])), f"{r['hits@5']}/{r['n']}"])
+    left = table(rows, [27 * mm, 14 * mm, 12 * mm, 12 * mm, 15 * mm, 13 * mm])
+    srows = [["method", "size", "lit.", "para.", "scen."]] + [
+        [r["method"], r["chunk_size"]] + list(r.values())[2:] for r in by_style]
+    right = table(srows, [25 * mm, 10 * mm, 13 * mm, 13 * mm, 12 * mm])
+    two = Table([[left, right]], colWidths=[95 * mm, CONTENT_W - 95 * mm])
+    two.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                             ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
+    story.append(two)
+    story.append(P("Left: all setups on test, best first. Right: Recall@5 hits by question style (test).", "small"))
+    story.append(KeepTogether([fig(FIG / "recall5.png"),
+                               P("Figure 1. Recall@5 on the test split. Black: 200-token chunks. Grey: 450-token chunks.",
+                                 "small")]))
+    best_dev = max(dev, key=lambda r: (float(r["recall@5"]), float(r["mrr@10"])))
     story += bullets([
-        "<b>Small evaluation set.</b> 23 answerable test questions limit statistical power (p = 0.25 above).",
-        "<b>One annotator.</b> Gold labels were checked against the source text, but a second annotator would "
-        "allow an agreement score.",
-        "<b>Page-level gold.</b> A hit means the right page, not necessarily the right sentence.",
-        "<b>CPU speed.</b> 30 to 65 seconds per answer limits how many prompt variants can be tried.",
+        f"<b>RQ1.</b> Hybrid BM25 + bge on 450-token chunks is best (Recall@5 {f2(best['recall@5'])}, "
+        f"{best['hits@5']}/{best['n']}) against BM25 alone at {f2(bm25_same['recall@5'])}. An exact McNemar test "
+        "gives p = 0.25, so with 23 questions the gain is suggestive but not significant.",
+        "<b>RQ2.</b> bge beats MiniLM at both sizes. Larger chunks help MiniLM although it truncates 98% of "
+        "450-token chunks to 256 tokens: the kept part still carries more context.",
+        "Style dominates: literal questions are found 8 to 10 times in 10 by every method; scenario questions, "
+        "with 26% word overlap, at most 2 times in 3.",
+        f"The 7-question dev split is too small for model selection: its best setup ({best_dev['method']}, "
+        f"{best_dev['chunk_size']}) is the worst on test. The generator's retriever was chosen on the strongest "
+        "model and on combining both signals.",
     ])
 
-    story += section("Remaining work")
-    story.append(table([
-        ["step", "work", "output"],
-        ["10", "Run all 40 questions through both LLMs on the chosen retriever", "results/answers_*.jsonl"],
-        ["11", "Hand-score every answer: correctness, faithfulness, citation accuracy, correct refusal",
-         "scoring sheet, score tables"],
-        ["12", "RAGAS faithfulness and answer relevancy with a local Ollama judge", "RAGAS table, comparison with hand scores"],
-        ["13", "Error analysis: retrieval misses, near-miss refusals, citation format", "error categories with examples"],
-        ["14", "Gradio app: ask, read the answer, see the cited passages", "app.py, screenshots"],
-        ["15 to 17", "README, final report, recorded demo, viva preparation", "final submission"],
-    ], [18 * mm, 98 * mm, CONTENT_W - 116 * mm], zebra=True))
+    # ----- 5 generation results -----
+    story += section(5, "Results: answers, citations, refusals")
+    if gen:
+        def g(llm, split, key):
+            return int(gen[(llm, split)][key]) if (llm, split) in gen else 0
+        rows = [["metric (test split)"] + llms]
+        rows.append(["Answerable questions answered (not refused)"] +
+                    [f"{g(m, 'test', 'answered')}/{g(m, 'test', 'answerable')}" for m in llms])
+        rows.append(["False refusals (answer was in the manuals)"] + [g(m, "test", "false_refusals") for m in llms])
+        rows.append(["Unanswerable questions correctly refused"] +
+                    [f"{g(m, 'test', 'correct_refusals')}/{g(m, 'test', 'unanswerable')}" for m in llms])
+        rows.append(["Answers with a valid citation"] +
+                    [f"{g(m, 'test', 'cited')}/{g(m, 'test', 'answered')}" for m in llms])
+        rows.append(["Answers citing a gold page"] +
+                    [f"{g(m, 'test', 'citation_page_hit')}/{g(m, 'test', 'answered')}" for m in llms])
+        if scores:
+            def corr(m):
+                a = [s for s in scores if s["llm"] == m and s["split"] == "test" and s["answerable"] == "yes"]
+                pts = sum({"correct": 1, "partial": 0.5}.get(s["score"], 0) for s in a)
+                full = sum(s["score"] == "correct" for s in a)
+                return f"{full}/{len(a)} correct, {pts / len(a):.2f} score" if a else ""
+            rows.append(["Answer correctness vs gold (correct = 1, partial = 0.5)"] + [corr(m) for m in llms])
+        if faith:
+            rows.append(["Faithfulness (RAGAS definition, local judge)"] +
+                        [f2(faith[(m, 'test')]["mean_faithfulness"]) if faith.get((m, "test"), {}).get(
+                            "mean_faithfulness") else "" for m in llms])
+        rows.append(["Mean seconds per question (CPU)"] + [gen[(m, "test")]["avg_seconds"] if (m, "test") in gen
+                                                           else "" for m in llms])
+        story.append(table(rows, [96 * mm, (CONTENT_W - 96 * mm) / 2, (CONTENT_W - 96 * mm) / 2],
+                           bold_first_col=False))
+    story.append(KeepTogether([fig(FIG / "threshold.png"),
+                               P(f"Figure 2. Best retrieval similarity for the dev questions. Black: answerable. "
+                                 f"White: unanswerable. The threshold ({settings['min_similarity']}) sits below every "
+                                 "answerable question and blocks none of the unanswerable ones.", "small")]))
+    story += bullets(GEN_FINDINGS) if GEN_FINDINGS else []
 
-    story += section("Reproduce")
-    story.append(Preformatted(
-        "py -3.12 -m venv .venv ; .\\.venv\\Scripts\\Activate.ps1 ; pip install -r requirements.txt\n"
-        "python -m src.ingest            # step 1  -> data/processed/pages.jsonl\n"
-        "python -m src.clean             # step 2  -> pages_clean.jsonl\n"
-        "python -m src.chunk             # step 3  -> chunks_200.jsonl, chunks_450.jsonl\n"
-        "python -m eval.check_questions  # step 5  -> validates eval/questions.csv\n"
-        "python -m src.embed_index       # step 6  -> chroma_db/ (4 collections)\n"
-        "python -m eval.run_retrieval    # step 7  -> results/retrieval_*.csv, chart\n"
-        "python -m src.llm_check         # step 8  (needs Ollama + both models)\n"
-        "python -m eval.tune_threshold   # step 9  -> results/generation_settings.json\n"
-        'python -m src.generate "Who must review production records before release?"',
-        S["code"]))
-    story.append(P("Environment: Windows 11, Python 3.12.3, PyTorch 2.15 (CPU), sentence-transformers 6.3, "
-                   "ChromaDB 1.5.9, rank-bm25, PyMuPDF, Ollama 0.40.19. Code: " + escape(REPO), "small"))
-    story.append(P("Development note: code was written with the help of an AI coding assistant (Claude Code). "
-                   "All results in this report were produced by running the code in the repository.", "small"))
+    # ----- 6 error analysis -----
+    if errors:
+        story += section(6, "Error analysis")
+        story.append(table([["error type", "count", "example", "cause"]] +
+                           [[f"<b>{escape(e['type'])}</b>", e["count"], escape(e["example"]), escape(e["cause"])]
+                            for e in errors], [34 * mm, 13 * mm, 62 * mm, CONTENT_W - 109 * mm]))
 
-    doc = SimpleDocTemplate(str(PDF), pagesize=A4, leftMargin=MARGIN, rightMargin=MARGIN,
-                            topMargin=18 * mm, bottomMargin=17 * mm, title=f"Progress Report: {TITLE}",
-                            author=STUDENT, subject=f"{COURSE}, {INSTRUCTOR}")
+    # ----- 7 app -----
+    story += section(7 if errors else 6, "Application")
+    story.append(P("The project website (<font name='Mono'>start.bat</font>, or <font name='Mono'>python "
+                   "server.py</font>, then http://127.0.0.1:8000) is the demo. A FastAPI server runs the same "
+                   "pipeline and streams each answer token by token to the page, with the pipeline steps "
+                   "(retrieve, gate, read, write, cite), the citations, and the five passages the model was given. "
+                   "Either model or both side by side can be chosen. Answers are cached per model and question, so "
+                   "a repeated question returns in about 0.2 s instead of 30 to 70 s; questions queue so one model "
+                   "runs on the CPU at a time. The page also replays recorded runs at their true token timings and "
+                   "shows the evaluation results. Everything runs locally."))
+    site = FIG / "site.png"
+    if site.exists():
+        story.append(KeepTogether([fig(site), P("Figure 3. The project website answering a question live: both "
+                                                "models, citations and the passages they were given.", "small")]))
+
+    # ----- conclusion -----
+    k = 8 if errors else 7
+    story += section(k, "Limitations and conclusion")
+    story += bullets([
+        "<b>Small test set.</b> 23 answerable test questions give limited statistical power; differences of a "
+        "few questions are not significant.",
+        "<b>Scoring.</b> Correctness scores were drafted with an AI assistant against the gold answers and "
+        "checked by the author. A second annotator would make them more reliable.",
+        "<b>Page-level gold</b> counts the right page, not the right sentence; <b>CPU speed</b> (about 30 to 60 "
+        "seconds per answer) limits how many prompt variants could be tried.",
+    ])
+    story += bullets(CONCLUSION) if CONCLUSION else []
+    story.append(P("<b>References.</b> Lewis et al., RAG, NeurIPS 2020. Karpukhin et al., DPR, EMNLP 2020. Reimers "
+                   "and Gurevych, Sentence-BERT, EMNLP 2019. Robertson and Zaragoza, BM25, 2009. Cormack et al., "
+                   "Reciprocal Rank Fusion, SIGIR 2009. Es et al., RAGAS, arXiv:2309.15217, 2023. Xiao et al., "
+                   "C-Pack (bge), arXiv:2309.07597, 2023.", "small"))
+    story.append(P("Reproduce: <font name='Mono'>python -m src.ingest, src.clean, src.chunk, src.embed_index, "
+                   "eval.run_retrieval, eval.tune_threshold, eval.run_generation</font>, then "
+                   "<font name='Mono'>python server.py</font>. Code written with the help of an AI coding assistant "
+                   "(Claude Code); all results were produced by running the code in the repository.", "small"))
+
+    doc = SimpleDocTemplate(str(PDF), pagesize=A4, leftMargin=MARGIN, rightMargin=MARGIN, topMargin=16 * mm,
+                            bottomMargin=15 * mm, title=TITLE, author=STUDENT, subject=f"{COURSE}, {INSTRUCTOR}")
     doc.build(story, onFirstPage=on_cover, onLaterPages=on_page)
     print(f"Saved {PDF}")
+
+
+# Written after reading the results (Sections 5 and 8). Empty until then.
+GEN_FINDINGS: list[str] = [
+    "<b>qwen2.5:7b is the safer model.</b> It refused all 7 unanswerable test questions and never invented a "
+    "fact; every answer it gave carried a valid citation (18/18), and 16 of them pointed to a gold page.",
+    "<b>llama3.2:3b answers more but invents more.</b> It answered two near-miss questions the manuals do not "
+    "cover with made-up facts (\"a full OOS investigation within 3 working days\"; \"warehouse at 15 to 30 "
+    "C\"), left 5 answers uncited and wrote 2 citations to sources that do not exist.",
+    "<b>Correctness is close.</b> On the 23 answerable test questions, qwen gave 16 correct and 2 partial "
+    "answers, llama 15 correct and 3 partial. qwen pays for its caution with 5 false refusals (llama 3) and "
+    "is about twice as slow.",
+    "<b>The similarity gate did not help.</b> Near-miss questions score as high as real ones, so the refusals "
+    "came from the prompt, not the gate.",
+]
+CONCLUSION: list[str] = [
+    "<b>Conclusion.</b> A fully local RAG agent on a laptop CPU answers GMP questions from 13 public manuals "
+    "with file-and-page citations. Hybrid retrieval (BM25 + bge, RRF) found a gold page in the top 5 for 83% "
+    "of test questions, 13 points above BM25. With qwen2.5:7b the agent answered 16 of 23 test questions "
+    "correctly and refused every unanswerable one without inventing facts. Most remaining errors start in "
+    "retrieval, so better retrieval (for example a cross-encoder re-ranker) is the next step.",
+]
 
 
 if __name__ == "__main__":

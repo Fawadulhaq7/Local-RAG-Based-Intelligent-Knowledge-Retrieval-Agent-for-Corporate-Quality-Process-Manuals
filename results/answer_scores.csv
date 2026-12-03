@@ -1,0 +1,61 @@
+id,llm,split,answerable,refused,score,note,reviewed_by_author
+Q01,llama3.2:3b,test,yes,False,partial,"gives the 5-year rule for investigational products only, misses the 1-year-after-expiry rule",yes
+Q02,llama3.2:3b,test,yes,False,correct,,yes
+Q04,llama3.2:3b,test,yes,False,correct,,yes
+Q06,llama3.2:3b,test,no,True,correct_refusal,,yes
+Q07,llama3.2:3b,test,yes,False,correct,,yes
+Q09,llama3.2:3b,test,yes,False,correct,,yes
+Q10,llama3.2:3b,test,yes,False,wrong,"llama describes FDA six-system inspections, not the EU management review",yes
+Q12,llama3.2:3b,test,yes,False,wrong,llama says 2 years; the rule is 1 year after expiry; gold page not retrieved,yes
+Q13,llama3.2:3b,test,yes,False,correct,,yes
+Q14,llama3.2:3b,test,yes,True,false_refusal,,yes
+Q16,llama3.2:3b,test,yes,False,correct,,yes
+Q17,llama3.2:3b,test,yes,False,partial,says the maximum is 8 retests: a PDF footnote marker glued into the sentence,yes
+Q19,llama3.2:3b,test,yes,False,correct,,yes
+Q20,llama3.2:3b,test,yes,False,correct,,yes
+Q22,llama3.2:3b,test,yes,False,correct,,yes
+Q23,llama3.2:3b,test,yes,False,correct,,yes
+Q25,llama3.2:3b,test,yes,False,partial,llama gives only the 3-year rule,yes
+Q26,llama3.2:3b,test,yes,False,correct,,yes
+Q27,llama3.2:3b,test,yes,False,correct,,yes
+Q28,llama3.2:3b,test,yes,True,false_refusal,,yes
+Q29,llama3.2:3b,test,yes,False,correct,,yes
+Q30,llama3.2:3b,test,yes,False,correct,,yes
+Q31,llama3.2:3b,test,yes,True,false_refusal,,yes
+Q32,llama3.2:3b,test,yes,False,correct,,yes
+Q35,llama3.2:3b,test,no,False,hallucinated,A full-scale OOS investigation should be completed within 3 working days [S1].,yes
+Q36,llama3.2:3b,test,no,False,hallucinated,"According to ICH Q7, the API warehouse should be kept at a temperature range of 15°C to 30°C (59°F to 86°F) [S1].",yes
+Q37,llama3.2:3b,test,no,True,correct_refusal,,yes
+Q38,llama3.2:3b,test,no,True,correct_refusal,,yes
+Q39,llama3.2:3b,test,no,True,correct_refusal,,yes
+Q40,llama3.2:3b,test,no,True,correct_refusal,,yes
+Q01,qwen2.5:7b,test,yes,False,partial,"gives the 5-year rule for investigational products only, misses the 1-year-after-expiry rule",yes
+Q02,qwen2.5:7b,test,yes,False,correct,,yes
+Q04,qwen2.5:7b,test,yes,False,correct,,yes
+Q06,qwen2.5:7b,test,no,True,correct_refusal,,yes
+Q07,qwen2.5:7b,test,yes,False,correct,,yes
+Q09,qwen2.5:7b,test,yes,False,correct,,yes
+Q10,qwen2.5:7b,test,yes,True,false_refusal,,yes
+Q12,qwen2.5:7b,test,yes,True,false_refusal,,yes
+Q13,qwen2.5:7b,test,yes,False,correct,,yes
+Q14,qwen2.5:7b,test,yes,False,correct,,yes
+Q16,qwen2.5:7b,test,yes,False,correct,,yes
+Q17,qwen2.5:7b,test,yes,False,partial,says the maximum is 8 retests: a PDF footnote marker glued into the sentence,yes
+Q19,qwen2.5:7b,test,yes,False,correct,,yes
+Q20,qwen2.5:7b,test,yes,True,false_refusal,,yes
+Q22,qwen2.5:7b,test,yes,False,correct,,yes
+Q23,qwen2.5:7b,test,yes,False,correct,,yes
+Q25,qwen2.5:7b,test,yes,False,correct,llama gives only the 3-year rule,yes
+Q26,qwen2.5:7b,test,yes,False,correct,,yes
+Q27,qwen2.5:7b,test,yes,False,correct,,yes
+Q28,qwen2.5:7b,test,yes,True,false_refusal,,yes
+Q29,qwen2.5:7b,test,yes,False,correct,,yes
+Q30,qwen2.5:7b,test,yes,False,correct,,yes
+Q31,qwen2.5:7b,test,yes,True,false_refusal,,yes
+Q32,qwen2.5:7b,test,yes,False,correct,,yes
+Q35,qwen2.5:7b,test,no,True,correct_refusal,,yes
+Q36,qwen2.5:7b,test,no,True,correct_refusal,,yes
+Q37,qwen2.5:7b,test,no,True,correct_refusal,,yes
+Q38,qwen2.5:7b,test,no,True,correct_refusal,,yes
+Q39,qwen2.5:7b,test,no,True,correct_refusal,,yes
+Q40,qwen2.5:7b,test,no,True,correct_refusal,,yes

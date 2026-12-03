@@ -1,0 +1,3 @@
+﻿[["Hybrid retrieval wins","Fusing BM25 and bge found a gold page in the top 5 for 19 of 23 test questions (0.83), against 0.70 for BM25 alone. Exact terms and meaning help each other."],
+ ["qwen never invented a fact","qwen2.5:7b refused all 7 unanswerable test questions and cited a valid source in every answer. llama3.2:3b made up 2 answers and left 5 uncited."],
+ ["Most errors start in retrieval","When the gold page is missing from the top 5, both models fail. A better retriever would fix more than a bigger model."]]

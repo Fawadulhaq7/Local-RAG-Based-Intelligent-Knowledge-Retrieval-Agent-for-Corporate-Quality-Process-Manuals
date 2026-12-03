@@ -1,0 +1,588 @@
+<title>Local RAG Agent</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syncopate:wght@400;700&family=Syne:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: one dark stage lit by a violet arch; below it a console that replays real model runs, then the evidence. */
+:root {
+  --ink: #07070a;          /* page ground, shared with hyenai.space */
+  --panel: #0e0e14;        /* raised surfaces */
+  --line: #23222e;         /* hairlines, grid */
+  --fg: #f2efe8;           /* primary text */
+  --mute: #908c9e;         /* secondary text */
+  --violet: #8b7bff;       /* the arch light and every live signal */
+  --violet-hi: #d7d1ff;    /* hot rim of the arch */
+  --amber: #ffcf7a;        /* refusals */
+  --title: "Syncopate", "Arial Black", Arial, sans-serif;
+  --display: "Syne", "Segoe UI", sans-serif;
+  --body: "Inter", "Segoe UI", Arial, sans-serif;
+  --mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { background: var(--ink); color: var(--fg); font: 16px/1.6 var(--body); overflow-x: hidden; }
+a { color: inherit; }
+.wrap { max-width: 1140px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.tag { font: 500 11px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--violet); }
+h2 { font: 800 clamp(26px, 4vw, 44px)/1.05 var(--display); letter-spacing: -.01em; margin: 12px 0 14px; text-wrap: balance; }
+p.lead { color: var(--mute); max-width: 64ch; margin: 0; }
+section { padding-block: 84px; border-top: 1px solid var(--line); }
+:focus-visible { outline: 2px solid var(--violet); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
+
+/* ---------- nav ---------- */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--ink); }
+.nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9; padding-top: 14px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 8px 7px 18px;
+  border: 1px solid #ffffff1c; border-radius: 999px; background: #0a0a10c7; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+.logo { font: 700 12px/1 var(--title); letter-spacing: .34em; text-decoration: none; white-space: nowrap; }
+.links { display: flex; gap: 2px; flex-wrap: wrap; justify-content: center; }
+.links a { font: 500 13px/1 var(--body); text-decoration: none; color: var(--mute); padding: 8px 13px; border-radius: 999px; transition: color .2s, background .2s; }
+.links a:hover { color: var(--fg); }
+.links a.on { color: var(--ink); background: var(--fg); }
+.gh { font: 600 12px/1 var(--mono); text-decoration: none; padding: 10px 14px; border-radius: 999px; background: #ffffff12; white-space: nowrap; }
+.gh:hover { background: #ffffff22; }
+
+/* ---------- hero ---------- */
+.hero { position: relative; overflow: hidden; isolation: isolate; margin-top: -64px; padding-top: 170px; padding-bottom: 40px; }
+.horns { position: absolute; left: 50%; top: 0; width: max(100%, 760px); height: 440px; transform: translateX(-50%); z-index: -2;
+  pointer-events: none; animation: breathe 8s ease-in-out infinite; }
+.hero::before { content: ""; position: absolute; inset: 0 0 auto; height: 620px; z-index: -3; pointer-events: none;   /* indigo haze between the horns */
+  background: radial-gradient(60% 70% at 50% 0%, #2a1c9a55, transparent 70%); }
+.arch { position: absolute; left: 50%; top: -52%; width: min(1600px, 190vw); aspect-ratio: 1; transform: translateX(-50%); z-index: -2;
+  border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, transparent 57%, #3d2cff14 60.5%, #4b3bffaa 64.6%, #b9b0ff 66.2%, #ffffff 67%, #ffffff 67.5%, #6d5cffcc 68.8%, #3a28ff55 71%, #2a1aff1a 74%, transparent 78%);
+  animation: breathe 8s ease-in-out infinite; }
+.arch::after { content: ""; position: absolute; inset: -5%; border-radius: 50%;
+  background: radial-gradient(circle, transparent 58%, #5a48ff77 64.5%, #4030ff33 71%, transparent 80%); filter: blur(52px); }
+.arch::before { content: ""; position: absolute; inset: 0; border-radius: 50%;   /* the side flare that makes the rim look lit from the edges */
+  background: conic-gradient(from 180deg, #ffffff00 15deg, #ffffff66 55deg, #ffffff00 100deg, #ffffff00 260deg, #ffffff66 305deg, #ffffff00 345deg);
+  mask: radial-gradient(circle, transparent 64%, #000 66.5%, #000 68%, transparent 70%);
+  -webkit-mask: radial-gradient(circle, transparent 64%, #000 66.5%, #000 68%, transparent 70%); filter: blur(6px); }
+.floor { position: absolute; inset: 48% 0 0; z-index: -1; pointer-events: none; opacity: .6;
+  background-image: linear-gradient(#ffffff10 1px, transparent 1px), linear-gradient(90deg, #ffffff10 1px, transparent 1px);
+  background-size: 96px 96px; mask-image: radial-gradient(ellipse at 50% 30%, #000 20%, transparent 70%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 30%, #000 20%, transparent 70%); }
+@keyframes breathe { 50% { opacity: .82; } }
+.hero-inner { display: grid; justify-items: center; text-align: center; gap: 20px; }
+.title { margin: 22px 0 0; font: 700 clamp(34px, 9.4vw, 118px)/.9 var(--title); letter-spacing: .16em; text-transform: uppercase;
+  text-shadow: 0 0 50px #8b7bff55; padding-left: .16em; }
+.sub { font: 400 clamp(11px, 1.5vw, 15px)/1 var(--title); letter-spacing: .55em; color: var(--mute); text-transform: uppercase; padding-left: .55em; }
+.hero p.lead { text-align: center; color: #c7c3d3; margin-top: 6px; }
+.ctas { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+.btn { font: 600 14px/1 var(--body); text-decoration: none; padding: 15px 24px; border-radius: 999px; border: 1px solid #ffffff38; transition: transform .2s, box-shadow .2s; }
+.btn.solid { background: var(--fg); color: var(--ink); border-color: var(--fg); box-shadow: 0 0 40px #8b7bff55; }
+.btn:hover { transform: translateY(-1px); }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 18px; }
+.chips span { font: 500 11px/1 var(--mono); color: var(--mute); padding: 8px 11px; border: 1px solid var(--line); border-radius: 999px; background: #0b0b10; }
+
+/* ---------- live console ---------- */
+.console { margin-top: 38px; border: 1px solid #ffffff1f; border-radius: 22px; background: linear-gradient(180deg, #11111a, #09090d);
+  box-shadow: 0 40px 120px #000, 0 0 80px #6c5cff1a; overflow: hidden; text-align: left; width: 100%; }
+.c-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.dots { display: flex; gap: 6px; } .dots i { width: 10px; height: 10px; border-radius: 50%; background: #2c2b38; }
+.c-title { font: 500 11px/1.4 var(--mono); color: var(--mute); letter-spacing: .08em; }
+.qtabs { display: flex; gap: 6px; flex-wrap: wrap; padding: 14px 16px 0; }
+.qtabs:not(:empty)::before { content: "or replay a recorded run:"; font: 500 11px/2.6 var(--mono); color: var(--mute); margin-right: 4px; }
+.controls[hidden] { display: none; }
+.qtab { font: 500 12px/1.2 var(--body); color: var(--mute); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; cursor: pointer; }
+.qtab[aria-pressed="true"] { color: var(--fg); border-color: var(--violet); background: #8b7bff1c; }
+.qline { padding: 16px 16px 4px; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; justify-content: space-between; }
+.qline .q { font: 600 clamp(15px, 2vw, 18px)/1.4 var(--body); max-width: 70ch; }
+.qline .meta { font: 500 11px/1.4 var(--mono); color: var(--mute); }
+.controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 16px 14px; }
+.play { font: 600 13px/1 var(--body); color: var(--ink); background: var(--fg); border: 0; border-radius: 999px; padding: 11px 16px; cursor: pointer; }
+.play:disabled { opacity: .5; cursor: default; }
+.speed { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.speed button { font: 500 12px/1 var(--mono); color: var(--mute); background: none; border: 0; padding: 10px 12px; cursor: pointer; }
+.speed button[aria-pressed="true"] { color: var(--ink); background: var(--violet); }
+.clock { font: 600 13px/1 var(--mono); color: var(--violet-hi); margin-left: auto; font-variant-numeric: tabular-nums; }
+.lanes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line); border-top: 1px solid var(--line); }
+.lane { background: #0b0b10; padding: 18px; min-width: 0; display: grid; gap: 12px; align-content: start; }
+.lane-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.lane-h b { font: 700 13px/1 var(--title); letter-spacing: .14em; }
+.lane-h small { font: 500 11px/1 var(--mono); color: var(--mute); }
+.stages { display: flex; gap: 5px; flex-wrap: wrap; }
+.stages span { font: 500 10.5px/1 var(--mono); padding: 6px 8px; border-radius: 999px; border: 1px solid #ffffff1c; color: #6f6b7d; transition: all .25s; }
+.stages span.done { color: #e6e2ff; border-color: #8b7bff88; background: #8b7bff1a; }
+.stages span.live { color: #fff; border-color: #fff; box-shadow: 0 0 0 4px #8b7bff2a; }
+.meter { height: 3px; background: #1b1a24; border-radius: 3px; overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--violet), var(--violet-hi)); }
+.text { font: 400 14.5px/1.65 var(--body); color: #e9e7f1; min-height: 7.5em; white-space: pre-wrap; overflow-wrap: anywhere; }
+.text .c { font: 600 10.5px/1 var(--mono); padding: 2px 5px; border-radius: 4px; background: var(--violet); color: #0b0b10; }
+.text.refused { color: var(--amber); font-family: var(--mono); }
+.caret { display: inline-block; width: 7px; height: 1.05em; vertical-align: -2px; background: var(--violet-hi); animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.waiting { color: #6f6b7d; font: 500 12px/1.5 var(--mono); }
+.stats-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.stats-row div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-width: 0; }
+.stats-row b { display: block; font: 600 15px/1.1 var(--mono); font-variant-numeric: tabular-nums; }
+.stats-row small { font: 500 10px/1.3 var(--mono); color: var(--mute); text-transform: uppercase; letter-spacing: .06em; }
+.cites { display: flex; gap: 6px; flex-wrap: wrap; }
+.cites span { font: 500 10.5px/1 var(--mono); padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); color: var(--mute); }
+.cites span.hit { color: var(--fg); border-color: #8b7bff88; }
+.verdict { font: 600 11px/1.4 var(--mono); letter-spacing: .04em; }
+.ask { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; padding: 16px 16px 0; }
+.ask input, .ask select { font: 500 15px/1.2 var(--body); color: var(--fg); background: #07070b; border: 1px solid #ffffff26; border-radius: 999px; padding: 13px 18px; min-width: 0; }
+.ask select { font-size: 13px; padding: 12px 14px; }
+.ask input:focus { border-color: var(--violet); box-shadow: 0 0 0 4px #8b7bff26; outline: none; }
+.mode { padding: 10px 18px 0; font: 500 11.5px/1.5 var(--mono); color: var(--mute); }
+.mode b { color: #b9f2cf; font-weight: 600; } .mode b.off { color: var(--amber); }
+.mode b::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 7px; vertical-align: 1px; box-shadow: 0 0 10px currentColor; }
+.try { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 16px 0; }
+.try button { font: 500 12px/1.3 var(--body); color: #cfcbe0; background: #ffffff08; border: 1px dashed #ffffff26; border-radius: 10px; padding: 7px 10px; cursor: pointer; text-align: left; }
+.try button:hover { border-color: var(--violet); color: var(--fg); }
+.lanes.one { grid-template-columns: 1fr; }
+.badge { font: 600 10px/1 var(--mono); padding: 4px 7px; border-radius: 5px; background: #ffffff14; color: var(--mute); margin-left: 8px; }
+.srcs { border-top: 1px solid var(--line); padding: 14px 16px; display: grid; gap: 10px; }
+.srcs h4 { margin: 0; font: 600 11px/1 var(--mono); letter-spacing: .1em; color: var(--mute); text-transform: uppercase; }
+.src { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #09090d; }
+.src.hit { border-color: #8b7bff88; }
+.src b { font: 600 12px/1.4 var(--mono); } .src p { margin: 6px 0 0; font-size: 13px; color: var(--mute); max-height: 6.2em; overflow: hidden; }
+@media (max-width: 640px) { .ask { grid-template-columns: 1fr; } }
+.c-foot { padding: 12px 16px; border-top: 1px solid var(--line); font: 500 11px/1.5 var(--mono); color: var(--mute); }
+
+/* ---------- numbers ---------- */
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+.stat { padding: 24px 22px; border-right: 1px solid var(--line); min-width: 0; }
+.stat:last-child { border-right: 0; }
+.stat b { display: block; font: 700 clamp(28px, 4.2vw, 44px)/1 var(--title); font-variant-numeric: tabular-nums; }
+.stat small { display: block; margin-top: 12px; font: 500 12px/1.45 var(--mono); color: var(--mute); }
+
+/* ---------- loop ---------- */
+.loop { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 34px; }
+.step { border: 1px solid var(--line); border-radius: 18px; padding: 20px; background: var(--panel); min-width: 0; }
+.step .n { font: 500 11px/1 var(--mono); color: var(--violet); }
+.step h3 { font: 800 22px/1 var(--display); margin: 14px 0 10px; }
+.step p { margin: 0; color: var(--mute); font-size: 14px; }
+.step code { font: 500 12px/1.4 var(--mono); color: var(--fg); }
+.offline { margin-top: 14px; font: 500 12px/1.6 var(--mono); color: var(--mute); }
+
+/* ---------- results ---------- */
+.two { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; margin-top: 34px; }
+.two > * { min-width: 0; }
+.card { border: 1px solid var(--line); border-radius: 20px; padding: 22px; background: var(--panel); }
+.card h3 { margin: 0 0 4px; font: 700 16px/1.3 var(--display); }
+.card .note { margin: 0 0 18px; font-size: 13px; color: var(--mute); }
+.bars { display: grid; gap: 12px; }
+.brow { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 12px; align-items: center; }
+.brow .name { font: 500 12px/1.2 var(--mono); color: var(--mute); }
+.track { display: grid; gap: 4px; padding-right: 44px; }
+.b { position: relative; height: 12px; border-radius: 3px; background: #2b2a36; width: var(--w); }
+.b.big { background: #5d5a72; }
+.b.win { background: linear-gradient(90deg, var(--violet), var(--violet-hi)); box-shadow: 0 0 22px #8b7bff66; }
+.b i { position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%); font: 600 11px/1 var(--mono); font-style: normal; }
+.legend { display: flex; gap: 16px; margin-top: 18px; font: 500 11px/1 var(--mono); color: var(--mute); flex-wrap: wrap; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+.tbl { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th { text-align: left; font: 600 10.5px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); padding: 0 8px 10px 0; vertical-align: bottom; }
+td { padding: 10px 8px 10px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; vertical-align: top; }
+td.n { font-family: var(--mono); white-space: nowrap; }
+td.best { color: var(--violet-hi); font-weight: 600; }
+.findings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 30px; }
+.find { border-top: 2px solid var(--violet); padding-top: 14px; min-width: 0; }
+.find b { display: block; font: 700 17px/1.3 var(--display); margin-bottom: 6px; }
+.find p { margin: 0; color: var(--mute); font-size: 14px; }
+
+/* ---------- errors ---------- */
+.errs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 30px; }
+.err { border: 1px solid var(--line); border-radius: 18px; padding: 18px; background: var(--panel); min-width: 0; }
+.err .t { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.err .t b { font: 700 16px/1.3 var(--display); }
+.err .t span { font: 600 12px/1 var(--mono); color: var(--violet-hi); white-space: nowrap; }
+.err .ex { margin: 10px 0; padding: 10px 12px; border-left: 2px solid var(--violet); background: #0a0a0f; font-size: 13.5px; color: #d9d6e4; }
+.err p { margin: 0; color: var(--mute); font-size: 13.5px; }
+
+/* ---------- app ---------- */
+.shot { margin-top: 30px; border: 1px solid #ffffff22; border-radius: 20px; overflow: hidden; box-shadow: 0 30px 90px #000, 0 0 70px #6c5cff1a; }
+.shot img { display: block; width: 100%; height: auto; }
+code.cmd { display: inline-block; margin-top: 18px; font: 500 13px/1 var(--mono); padding: 12px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+
+footer { padding-block: 46px 60px; border-top: 1px solid var(--line); }
+.f { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; font: 500 12px/1.75 var(--mono); color: var(--mute); }
+.f b { color: var(--fg); font-weight: 600; }
+
+@media (max-width: 900px) {
+  .two, .findings, .errs { grid-template-columns: 1fr; }
+  .loop { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat:nth-child(2) { border-right: 0; }
+  .stat:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+}
+@media (max-width: 640px) {
+  .links { display: none; }
+  .lanes { grid-template-columns: 1fr; }
+  .loop { grid-template-columns: 1fr; }
+  .brow { grid-template-columns: 90px minmax(0, 1fr); }
+  .hero { padding-top: 140px; }
+  section { padding-block: 60px; }
+  .clock { margin-left: 0; }
+}
+</style>
+
+<header class="nav">
+  <div class="wrap">
+    <nav class="bar" aria-label="Sections">
+      <a class="logo" href="#top">GMP&middot;RAG</a>
+      <div class="links">
+        <a class="on" href="#top">Live</a>
+        <a href="#loop">How</a>
+        <a href="#results">Results</a>
+        <a href="#errors">Errors</a>
+        <a href="#app">App</a>
+      </div>
+      <a class="gh" href="https://github.com/Fawadulhaq7/Local-RAG-Based-Intelligent-Knowledge-Retrieval-Agent-for-Corporate-Quality-Process-Manuals" target="_blank" rel="noopener">GitHub &#8599;</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero">
+    <svg class="horns" viewBox="0 0 1000 520" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="gl" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="500" y2="0">
+          <stop offset="0" stop-color="#ffffff"/><stop offset=".22" stop-color="#d9d4ff"/>
+          <stop offset=".5" stop-color="#4b36ff"/><stop offset="1" stop-color="#2a18ff" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="gr" gradientUnits="userSpaceOnUse" x1="980" y1="0" x2="500" y2="0">
+          <stop offset="0" stop-color="#ffffff"/><stop offset=".22" stop-color="#d9d4ff"/>
+          <stop offset=".5" stop-color="#4b36ff"/><stop offset="1" stop-color="#2a18ff" stop-opacity="0"/>
+        </linearGradient>
+        <filter id="b1" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="38"/></filter>
+        <filter id="b2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+        <filter id="b3" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter>
+      </defs>
+      <g fill="none" stroke-linecap="round">
+        <g filter="url(#b1)" stroke-width="120" opacity=".75"><path stroke="url(#gl)" d="M30 -40 C 50 230, 250 390, 500 400"/><path stroke="url(#gr)" d="M970 -40 C 950 230, 750 390, 500 400"/></g>
+        <g filter="url(#b2)" stroke-width="34"><path stroke="url(#gl)" d="M30 -40 C 50 230, 250 390, 500 400"/><path stroke="url(#gr)" d="M970 -40 C 950 230, 750 390, 500 400"/></g>
+        <g filter="url(#b3)" stroke-width="7"><path stroke="url(#gl)" d="M30 -40 C 50 230, 250 390, 500 400"/><path stroke="url(#gr)" d="M970 -40 C 950 230, 750 390, 500 400"/></g>
+      </g>
+    </svg>
+    <div class="floor" aria-hidden="true"></div>
+    <div class="wrap hero-inner">
+      <div class="tag">[ NLP course project &middot; NED University ]</div>
+      <h1 class="title">Local RAG</h1>
+      <div class="sub">for quality manuals</div>
+      <p class="lead">Ask a GMP question. A local model answers only from 13 public FDA, ICH, EU and WHO manuals, cites the file and page, and refuses when the manuals do not say. Nothing leaves the laptop.</p>
+      <div class="ctas">
+        <a class="btn solid" href="#live">Ask it live</a>
+        <a class="btn" href="#results">See the evaluation</a>
+      </div>
+
+      <div class="console" id="live" role="region" aria-label="Replay of recorded model runs">
+        <div class="c-top"><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="c-title" id="c-title">[ LIVE RUN CORE ] recorded on this laptop</div></div>
+        <form class="ask" id="ask-form" autocomplete="off">
+          <input id="ask-q" type="text" maxlength="500" placeholder="Ask the GMP manuals a question" aria-label="Your question">
+          <select id="ask-m" aria-label="Model">
+            <option value="llama3.2:3b">llama3.2:3b &middot; fast</option>
+            <option value="qwen2.5:7b">qwen2.5:7b &middot; careful</option>
+            <option value="both">both, side by side</option>
+          </select>
+          <button class="play" type="submit" id="ask-go">Ask &#8599;</button>
+        </form>
+        <div class="mode" id="mode"></div>
+        <div class="try" id="try"></div>
+        <div class="qtabs" id="qtabs" role="group" aria-label="Replay a recorded run"></div>
+        <div class="qline"><div class="q" id="q-text"></div><div class="meta" id="q-meta"></div></div>
+        <div class="controls">
+          <button class="play" id="play" type="button">&#9654; Replay in real time</button>
+          <div class="speed" role="group" aria-label="Playback speed">
+            <button type="button" data-s="1" aria-pressed="true">1&times;</button>
+            <button type="button" data-s="4" aria-pressed="false">4&times;</button>
+            <button type="button" data-s="10" aria-pressed="false">10&times;</button>
+          </div>
+          <div class="clock" id="clock">0.0 s</div>
+        </div>
+        <div class="lanes" id="lanes"></div>
+        <div class="srcs" id="srcs" hidden></div>
+        <div class="c-foot" id="c-foot"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap"><div class="stats" id="stats"></div></div>
+
+  <section id="loop">
+    <div class="wrap">
+      <div class="tag">[ the loop ]</div>
+      <h2>Retrieve. Gate. Write. Cite.</h2>
+      <p class="lead">The index is built once from the PDFs. Every question then runs four steps on the CPU, the same four you can watch in the console above.</p>
+      <div class="loop">
+        <div class="step"><div class="n">01</div><h3>RETRIEVE.</h3><p>BM25 and the bge embedding model each rank 438 chunks. Reciprocal Rank Fusion merges the two lists; the top 5 go forward.</p></div>
+        <div class="step"><div class="n">02</div><h3>GATE.</h3><p>If even the best chunk scores below <code id="thr"></code> cosine similarity, refuse at once. Tuned on dev questions only.</p></div>
+        <div class="step"><div class="n">03</div><h3>WRITE.</h3><p>The model reads the five numbered sources and answers at temperature 0, using only them, or says <code>Not found</code>.</p></div>
+        <div class="step"><div class="n">04</div><h3>CITE.</h3><p>Each <code>[S#]</code> tag in the answer is mapped back to its file and page, and tags that point nowhere are flagged.</p></div>
+      </div>
+      <p class="offline">Built once: PyMuPDF text &rarr; header and footer removal (28% of lines) &rarr; 450-token chunks with 15% overlap &rarr; BM25 index + ChromaDB HNSW (384-d bge vectors).</p>
+    </div>
+  </section>
+
+  <section id="results">
+    <div class="wrap">
+      <div class="tag">[ evaluation &middot; 40 labelled questions ]</div>
+      <h2>What the numbers say</h2>
+      <p class="lead">30 questions have a gold document and page; 10 are deliberately unanswerable, several of them near misses. Only the dev split was used for tuning. Everything below is the test split.</p>
+      <div class="two">
+        <div class="card">
+          <h3>Did the right page reach the top 5?</h3>
+          <p class="note">Recall@5 for 10 retrieval setups, 23 answerable test questions.</p>
+          <div class="bars" id="bars"></div>
+          <div class="legend"><span style="--c:#2b2a36">200-token chunks</span><span style="--c:#5d5a72">450-token chunks</span><span style="--c:#8b7bff">best</span></div>
+        </div>
+        <div class="card">
+          <h3>Answers, citations, refusals</h3>
+          <p class="note">Both models on the same retrieved passages (test split).</p>
+          <div class="tbl"><table id="gen"></table></div>
+        </div>
+      </div>
+      <div class="findings" id="findings"></div>
+    </div>
+  </section>
+
+  <section id="errors">
+    <div class="wrap">
+      <div class="tag">[ error analysis ]</div>
+      <h2>Where it goes wrong</h2>
+      <p class="lead">Every failure on the test split, grouped by cause. Most are retrieval misses, not the model inventing facts.</p>
+      <div class="errs" id="errs"></div>
+    </div>
+  </section>
+
+  <section id="app">
+    <div class="wrap">
+      <div class="tag">[ gradio app &middot; 127.0.0.1:7860 ]</div>
+      <h2>Ask it yourself</h2>
+      <p class="lead">Type a question and watch both models stream their answers side by side, with the pipeline timeline and the five passages they were given.</p>
+      <div class="shot"><img src="__APP_IMG__" alt="The Gradio app streaming answers from both models side by side" width="1280" height="900"></div>
+      <code class="cmd">python app.py</code>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap f">
+    <div><b>Muhammad Fawad Ul Haq</b> &middot; SE-008 (2025-26)<br>Natural Language Processing &middot; Dr. Affan Alim<br>Department of Computer Science, NED University</div>
+    <div>Corpus: public FDA, ICH, EU GMP and WHO documents<br>Models: bge-small, llama3.2:3b, qwen2.5:7b via Ollama</div>
+  </div>
+</footer>
+
+<script>
+const DATA = __DATA__;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const cites = s => esc(s).replace(/\[(S\d+(?:\s*,\s*S\d+)*)\]/g, '<span class="c">$1</span>');
+const pages = p => p.length > 1 ? `p.${p[0]}–${p[p.length - 1]}` : `p.${p[0]}`;
+const short = d => d.replace(/\.pdf$/, '');
+
+/* ---------- static sections ---------- */
+$('#thr').textContent = DATA.threshold;
+$('#stats').innerHTML = DATA.stats.map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join('');
+const methods = [['bm25', 'BM25'], ['minilm', 'MiniLM'], ['bge', 'bge'], ['hybrid_minilm', 'Hybrid MiniLM'], ['hybrid_bge', 'Hybrid bge']];
+const r5 = (m, s) => DATA.retrieval.find(r => r.method === m && r.chunk_size === s);
+const best = DATA.retrieval.reduce((a, b) => (b.recall5 > a.recall5 ? b : a));
+$('#bars').innerHTML = methods.map(([m, name]) => {
+  const bar = (s, cls) => { const r = r5(m, s); const win = r === best ? ' win' : ''; return `<div class="b ${cls}${win}" style="--w:${(r.recall5 * 100).toFixed(1)}%"><i>${r.recall5.toFixed(2)}</i></div>`; };
+  return `<div class="brow"><div class="name">${name}</div><div class="track">${bar('200', '')}${bar('450', 'big')}</div></div>`;
+}).join('');
+const G = DATA.generation;
+if (G && G.rows.length) {
+  $('#gen').innerHTML = `<thead><tr><th>Test split</th>${G.models.map(m => `<th>${esc(m)}</th>`).join('')}</tr></thead><tbody>` +
+    G.rows.map(r => `<tr><td>${esc(r.label)}</td>${r.values.map((v, i) => `<td class="n${r.best === i ? ' best' : ''}">${esc(v)}</td>`).join('')}</tr>`).join('') + '</tbody>';
+} else {
+  $('#gen').innerHTML = '<tbody><tr><td>Generation results are being computed.</td></tr></tbody>';
+}
+$('#findings').innerHTML = DATA.findings.map(([t, p]) => `<div class="find"><b>${esc(t)}</b><p>${esc(p)}</p></div>`).join('');
+$('#errs').innerHTML = DATA.errors.map(e => `<div class="err"><div class="t"><b>${esc(e.type)}</b><span>${esc(e.count)}</span></div><div class="ex">${esc(e.example)}</div><p>${esc(e.cause)}</p></div>`).join('');
+
+/* ---------- live replay of recorded traces ---------- */
+const qids = [...new Set(DATA.traces.map(t => t.id))];
+let qid = qids[0], speed = 1, raf = null, t0 = 0, running = false;
+let LIVE = false, es = null, timer = null;
+const STAGES = ['retrieve', 'gate', 'read', 'write', 'cite'];
+
+function laneHTML(tr, t, done) {
+  const res = tr.result;
+  const firstTok = tr.tokens.length ? tr.tokens[0][0] : tr.result.seconds;
+  const end = res.seconds;
+  let stage = 0;
+  if (done || t >= end) stage = 5;
+  else if (t >= firstTok) stage = 3;
+  else if (t >= tr.retrieved_at) stage = 2;
+  const chips = STAGES.map((s, i) => {
+    let label = s;
+    if (s === 'gate') label = `gate ${tr.similarity.toFixed(2)}`;
+    if (s === 'read' && tr.tokens.length) label = tr.result.reading_seconds < 1 ? 'read (reused from Ollama cache)' : `read ${Math.round(tr.result.prompt_tokens || 0).toLocaleString()} tok`;
+    return `<span class="${i < stage ? 'done' : i === stage ? 'live' : ''}">${label}</span>`;
+  }).join('');
+  let text, cls = 'text';
+  if (stage >= 5) {
+    text = cites(res.answer);
+    if (res.refused) cls += ' refused';
+  } else if (stage === 3) {
+    text = cites(tr.tokens.filter(k => k[0] <= t).map(k => k[1]).join('')) + '<span class="caret"></span>';
+  } else if (stage === 2) {
+    const pct = Math.min(100, (t - tr.retrieved_at) / (firstTok - tr.retrieved_at) * 100);
+    text = `<span class="waiting">reading the five sources before the first word&hellip; ${pct.toFixed(0)}%</span>`;
+  } else {
+    text = '<span class="waiting">searching 438 chunks&hellip;</span>';
+  }
+  const meter = Math.min(100, t / end * 100);
+  const nTok = stage >= 5 ? (res.answer_tokens || tr.tokens.length) : tr.tokens.filter(k => k[0] <= t).length;
+  const speedTok = res.writing_seconds ? (res.answer_tokens / res.writing_seconds).toFixed(1) : '-';
+  const cited = new Set(res.citations.map(c => c.source));
+  const cl = stage >= 5 ? `<div class="cites">${res.retrieved.map(s => `<span class="${cited.has(s.source) ? 'hit' : ''}">${s.source} ${esc(short(s.doc))} ${pages(s.pages)}</span>`).join('')}</div>` : '';
+  const verdict = stage >= 5 ? `<div class="verdict" style="color:${res.refused ? 'var(--amber)' : '#b9f2cf'}">${res.refused ? 'REFUSED' : 'ANSWERED'} &middot; ${end.toFixed(1)} s total${tr.answerable === 'no' ? ' &middot; correct: the manuals do not say' : ''}</div>` : '';
+  return `<div class="lane"><div class="lane-h"><b>${esc(tr.llm.split(':')[0].toUpperCase())}</b><small>${esc(tr.llm)}</small></div>
+    <div class="stages">${chips}</div><div class="meter"><i style="width:${(done ? 100 : meter).toFixed(1)}%"></i></div>
+    <div class="${cls}">${text}</div>
+    <div class="stats-row"><div><b>${(done ? end : Math.min(t, end)).toFixed(1)}s</b><small>elapsed</small></div><div><b>${nTok}</b><small>tokens out</small></div><div><b>${speedTok}</b><small>tokens / s</small></div></div>
+    ${verdict}${cl}</div>`;
+}
+
+function render(t, done) {
+  const trs = DATA.traces.filter(x => x.id === qid);
+  $('#lanes').innerHTML = trs.map(tr => laneHTML(tr, t, done)).join('');
+  $('#clock').textContent = `${(done ? Math.max(...trs.map(x => x.result.seconds)) : t).toFixed(1)} s`;
+}
+
+function selectQ(id) {
+  stop(); qid = id;
+  if (es) { es.close(); clearInterval(timer); }
+  $('#lanes').classList.remove('one'); $('#srcs').hidden = true;
+  document.querySelector('.controls').hidden = false;
+  const tr = DATA.traces.find(x => x.id === id);
+  $('#q-text').textContent = tr.question;
+  $('#q-meta').textContent = `${tr.id} · ${tr.style} · ${tr.answerable === 'yes' ? `gold: ${short(tr.gold_doc)} p.${tr.gold_pages.replace(';', ', ')}` : 'unanswerable near miss'}`;
+  document.querySelectorAll('.qtab').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.q === id)));
+  render(0, true);
+}
+
+function tick(now) {
+  const t = (now - t0) / 1000 * speed;
+  const end = Math.max(...DATA.traces.filter(x => x.id === qid).map(x => x.result.seconds));
+  if (t >= end) { render(end, true); stop(); return; }
+  render(t, false);
+  raf = requestAnimationFrame(tick);
+}
+function stop() { if (raf) cancelAnimationFrame(raf); raf = null; running = false; $('#play').disabled = false; $('#play').innerHTML = '&#9654; Replay in real time'; }
+$('#play').addEventListener('click', () => {
+  if (running) { stop(); render(0, true); return; }
+  running = true; $('#play').innerHTML = '&#9632; Stop'; t0 = performance.now(); raf = requestAnimationFrame(tick);
+});
+document.querySelectorAll('.speed button').forEach(b => b.addEventListener('click', () => {
+  const tNow = running ? (performance.now() - t0) / 1000 * speed : 0;
+  speed = +b.dataset.s; if (running) t0 = performance.now() - tNow / speed * 1000;
+  document.querySelectorAll('.speed button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+}));
+$('#qtabs').innerHTML = qids.map(id => {
+  const tr = DATA.traces.find(x => x.id === id);
+  const label = tr.answerable === 'yes' ? (tr.style === 'scenario' ? 'Scenario' : 'Rule lookup') : 'Unanswerable';
+  return `<button class="qtab" type="button" data-q="${id}" aria-pressed="false">${label} &middot; ${id}</button>`;
+}).join('');
+document.querySelectorAll('.qtab').forEach(b => b.addEventListener('click', () => selectQ(b.dataset.q)));
+$('#c-foot').textContent = `Recorded ${DATA.recorded} on ${DATA.machine}. Token timings are the real arrival times from Ollama; replay at 1× is true speed. Both models were given the same five passages. qwen had just processed these prompts, so Ollama reused them and skipped the reading step; fresh questions take it about 40 s to read.`;
+if (qid) selectQ(qid); else document.querySelector('.controls').hidden = true;
+
+/* ---------- live mode: ask your own question, answered by the local models ---------- */
+const API = location.port === '8000' ? '' : 'http://127.0.0.1:8000';
+const lanesEl = $('#lanes'), srcsEl = $('#srcs');
+
+function liveLane(s) {
+  const order = ['retrieve', 'gate', 'read', 'write', 'cite'];
+  const pos = { queued: -1, retrieve: 0, read: 2, write: 3, done: 5 }[s.stage];
+  const chips = order.map((k, i) => {
+    let label = k;
+    if (k === 'gate' && s.sim != null) label = `gate ${s.sim.toFixed(2)}`;
+    return `<span class="${i < pos ? 'done' : i === pos ? 'live' : ''}">${label}</span>`;
+  }).join('');
+  const el = s.stage === 'done' ? (s.cached ? s.tDone : s.result.seconds) : (performance.now() - s.t0) / 1000;
+  let text, cls = 'text';
+  if (s.stage === 'queued') text = `<span class="waiting">waiting for the CPU&hellip; ${s.ahead} question${s.ahead > 1 ? 's' : ''} ahead</span>`;
+  else if (s.stage === 'retrieve') text = '<span class="waiting">searching 438 chunks&hellip;</span>';
+  else if (s.stage === 'read') text = `<span class="waiting">reading the five sources before the first word&hellip; ${el.toFixed(0)} s</span>`;
+  else if (s.stage === 'write') text = cites(s.text) + '<span class="caret"></span>';
+  else { text = cites(s.result.answer); if (s.result.refused) cls += ' refused'; }
+  const r = s.result;
+  const speedTok = r && r.writing_seconds ? (r.answer_tokens / r.writing_seconds).toFixed(1)
+    : s.stage === 'write' ? (s.ntok / Math.max(.1, el - s.tFirst)).toFixed(1) : '-';
+  const verdict = r ? `<div class="verdict" style="color:${r.refused ? 'var(--amber)' : '#b9f2cf'}">${r.refused ? `REFUSED by ${esc(r.refused_by)}` : 'ANSWERED'} &middot; ${s.cached ? `${s.tDone.toFixed(1)} s from cache (first run took ${r.seconds.toFixed(0)} s)` : `${r.seconds.toFixed(1)} s`}${r.invalid_citations && r.invalid_citations.length ? ' &middot; invalid tag ' + esc(r.invalid_citations.join(', ')) : ''}</div>` : '';
+  const cited = new Set(r ? r.citations.map(c => c.source) : []);
+  const cl = r && !r.refused ? `<div class="cites">${r.citations.length ? r.citations.map(c => `<span class="hit">${c.source} ${esc(short(c.doc))} ${pages(c.pages)}</span>`).join('') : '<span>no citation</span>'}</div>` : '';
+  return `<div class="lane"><div class="lane-h"><b>${esc(s.llm.split(':')[0].toUpperCase())}${s.cached ? '<span class="badge">CACHED</span>' : ''}</b><small>${esc(s.llm)}</small></div>
+    <div class="stages">${chips}</div>
+    <div class="${cls}">${text}</div>
+    <div class="stats-row"><div><b>${el.toFixed(1)}s</b><small>elapsed</small></div><div><b>${s.ntok}</b><small>tokens out</small></div><div><b>${speedTok}</b><small>tokens / s</small></div></div>
+    ${verdict}${cl}</div>`;
+}
+
+function showSources(retrieved, cited) {
+  srcsEl.hidden = false;
+  srcsEl.innerHTML = '<h4>The five passages the model was given</h4>' + retrieved.map(s =>
+    `<div class="src${cited.has(s.source) ? ' hit' : ''}"><b>[${s.source}] ${esc(short(s.doc))} ${pages(s.pages)}${cited.has(s.source) ? ' &middot; cited' : ''}</b><p>${esc(s.text || '')}</p></div>`).join('');
+}
+
+function liveAsk(q, m) {
+  q = q.trim();
+  if (q.length < 3) { $('#ask-q').focus(); return; }
+  stop(); if (es) es.close(); clearInterval(timer);
+  document.querySelectorAll('.qtab').forEach(b => b.setAttribute('aria-pressed', 'false'));
+  document.querySelector('.controls').hidden = true;
+  $('#q-text').textContent = q; $('#q-meta').textContent = 'your question, answered live';
+  const models = m === 'both' ? DATA.models : [m];
+  const S = Object.fromEntries(models.map(x => [x, { llm: x, stage: 'retrieve', text: '', ntok: 0, t0: performance.now(), sim: null, result: null }]));
+  let retrieved = [], cited = new Set();
+  lanesEl.classList.toggle('one', models.length === 1);
+  const draw = () => { lanesEl.innerHTML = models.map(x => liveLane(S[x])).join(''); };
+  draw(); srcsEl.hidden = true;
+  timer = setInterval(draw, 200);
+  $('#ask-go').disabled = true;
+  es = new EventSource(`${API}/api/ask?q=${encodeURIComponent(q)}&llm=${encodeURIComponent(m)}`);
+  const finish = () => { es.close(); clearInterval(timer); draw(); $('#ask-go').disabled = false; };
+  es.onmessage = e => {
+    const ev = JSON.parse(e.data), s = S[ev.llm];
+    if (ev.event === 'queued') { s.stage = 'queued'; s.ahead = ev.ahead; }
+    else if (ev.event === 'retrieved') {
+      if (s.stage === 'queued') s.t0 = performance.now();
+      s.stage = 'read'; s.sim = ev.similarity; s.cached = !!ev.cached; retrieved = ev.retrieved; showSources(retrieved, cited);
+      models.forEach(x => { if (x !== ev.llm && S[x].stage === 'retrieve' && !S[x].result) S[x].t0 = performance.now(); });
+    }
+    else if (ev.event === 'token') { if (s.stage !== 'write') s.tFirst = (performance.now() - s.t0) / 1000; s.stage = 'write'; s.text += ev.text; s.ntok++; draw(); }
+    else if (ev.event === 'done') { s.stage = 'done'; s.tDone = (performance.now() - s.t0) / 1000; s.result = ev.result; s.ntok = ev.result.answer_tokens || s.ntok; ev.result.citations.forEach(c => cited.add(c.source)); showSources(retrieved, cited); draw(); }
+    else if (ev.event === 'end') finish();
+    else if (ev.event === 'error') { finish(); lanesEl.innerHTML = `<div class="lane"><div class="text refused">Error: ${esc(ev.message)}. Is Ollama running?</div></div>`; }
+  };
+  es.onerror = () => { if (es.readyState !== EventSource.CLOSED) finish(); };
+}
+
+$('#ask-form').addEventListener('submit', e => { e.preventDefault(); if (LIVE) liveAsk($('#ask-q').value, $('#ask-m').value); });
+$('#try').innerHTML = DATA.examples.map(q => `<button type="button">${esc(q)}</button>`).join('');
+document.querySelectorAll('#try button').forEach(b => b.addEventListener('click', () => {
+  $('#ask-q').value = b.textContent; if (LIVE) liveAsk(b.textContent, $('#ask-m').value);
+}));
+
+fetch(API + '/api/health', { cache: 'no-store' }).then(r => r.json()).then(h => {
+  LIVE = !!h.ok;
+  $('#mode').innerHTML = `<b>LIVE</b> connected to the local models on this laptop &middot; ${h.cached} answers cached &middot; questions answered once come back in about a second`;
+  $('#c-title').textContent = '[ LIVE RUN CORE ] connected to Ollama on this laptop';
+  const p = new URLSearchParams(location.search);          // ?q=...&m=both asks straight away (handy for demos)
+  if (p.get('q')) {
+    $('#ask-q').value = p.get('q');
+    if (p.get('m')) $('#ask-m').value = p.get('m');
+    liveAsk(p.get('q'), $('#ask-m').value);
+    if (p.has('scroll')) $('#live').scrollIntoView();
+  }
+}).catch(() => {
+  $('#mode').innerHTML = '<b class="off">OFFLINE</b> run start.bat on the laptop to ask your own questions. Below: replays of real recorded runs.';
+  $('#ask-q').disabled = true; $('#ask-go').disabled = true; $('#ask-m').disabled = true;
+});
+
+/* nav highlight */
+const links = [...document.querySelectorAll('.links a')];
+const ids = ['top', 'loop', 'results', 'errors', 'app'];
+const mark = () => { let cur = 'top'; for (const id of ids) { const el = document.getElementById(id); if (el && el.getBoundingClientRect().top < 140) cur = id; } links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + cur)); };
+addEventListener('scroll', mark, { passive: true }); mark();
+</script>
