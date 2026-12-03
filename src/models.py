@@ -13,6 +13,9 @@ EMBEDDING_MODELS = {
 
 CHUNK_SIZES = [200, 450]
 
+# The two local LLMs that write the answers (run by Ollama, 4-bit quantised, CPU is fine)
+LLM_MODELS = ["llama3.2:3b", "qwen2.5:7b"]
+
 CHROMA_DIR = "chroma_db"
 
 
