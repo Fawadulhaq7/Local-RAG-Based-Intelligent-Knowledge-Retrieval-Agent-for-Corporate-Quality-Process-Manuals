@@ -21,7 +21,6 @@ Outputs:
 """
 
 import csv
-from collections import defaultdict
 from math import comb
 from pathlib import Path
 
@@ -32,12 +31,11 @@ import matplotlib.pyplot as plt
 from src.models import CHUNK_SIZES
 from src.retrieve_bm25 import BM25Retriever
 from src.retrieve_dense import DenseRetriever
+from src.retrieve_hybrid import POOL, rrf
 
 QUESTIONS = Path("eval/questions.csv")
 OUT = Path("results")
 TOP_K = 10            # how deep we look for MRR
-POOL = 50             # how many results each retriever gives to the hybrid fusion
-RRF_K = 60            # standard constant in Reciprocal Rank Fusion
 
 
 def load_questions() -> list[dict]:
@@ -50,17 +48,6 @@ def load_questions() -> list[dict]:
             gold.add((doc, int(page)))
         r["gold"] = gold
     return rows
-
-
-def rrf(*ranked_lists: list[dict], k: int = RRF_K) -> list[dict]:
-    """Reciprocal Rank Fusion: score(chunk) = sum over lists of 1 / (k + rank)."""
-    scores, by_id = defaultdict(float), {}
-    for results in ranked_lists:
-        for r in results:
-            scores[r["chunk_id"]] += 1.0 / (k + r["rank"])
-            by_id[r["chunk_id"]] = r
-    fused = sorted(scores, key=scores.get, reverse=True)
-    return [{**by_id[cid], "rank": i, "score": scores[cid]} for i, cid in enumerate(fused, start=1)]
 
 
 def first_correct_rank(results: list[dict], gold: set) -> int | None:

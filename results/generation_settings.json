@@ -1,0 +1,6 @@
+{
+  "retriever_model": "bge",
+  "chunk_size": 450,
+  "top_k": 5,
+  "min_similarity": 0.595
+}
