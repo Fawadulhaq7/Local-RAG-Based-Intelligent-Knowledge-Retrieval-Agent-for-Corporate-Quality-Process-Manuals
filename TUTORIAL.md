@@ -12,8 +12,8 @@ Research questions:
 
 ## 2. The data
 - 13 public PDFs, 332 pages.
-- 40 questions written by hand, each with a gold file and page. 10 are **unanswerable** on purpose, several of them near misses (they sound answerable).
-- Split: **dev** (10) for tuning, **test** (30) for the final numbers. Nothing was tuned on test.
+- 72 questions written by hand, each with a gold file and page. 16 are **unanswerable** on purpose, several of them near misses (they sound answerable).
+- Split: **dev** (10) for tuning, **test** (62) for the final numbers. Nothing was tuned on test.
 
 ## 3. The pipeline, step by step
 **Built once (offline):**
@@ -40,12 +40,12 @@ Research questions:
 ## 5. The results to remember
 | What | Number |
 |---|---|
-| Best retrieval: hybrid bge, 450 tokens | Recall@5 **0.83** (19/23) |
-| BM25 alone | 0.70 |
-| Hybrid vs BM25, McNemar | p = 0.25 (better, but not significant with 23 questions) |
-| qwen2.5:7b | 16/23 correct, **7/7 unanswerable refused**, 18/18 answers cited |
-| llama3.2:3b | 15/23 correct, 5/7 refused (**invented 2 answers**), 15/20 cited |
-| Speed on CPU | llama about 35 s, qwen about 71 s per new question |
+| Best retrieval: hybrid bge, 450 tokens | Recall@5 **0.80** (39/49) |
+| BM25 alone | 0.67 |
+| Hybrid vs BM25, McNemar | p = 0.031 (significant) |
+| qwen2.5:7b | 34/49 correct, **13/13 unanswerable refused**, 42/42 answers cited |
+| llama3.2:3b | 34/49 correct, 10/13 refused (**invented 2 answers**), 34/45 cited |
+| Speed on CPU | llama about 33 s, qwen about 70 s per new question |
 
 **Main message:** hybrid retrieval finds more right pages, and the bigger model is safer because it does not invent facts. Most errors start in retrieval.
 
@@ -68,6 +68,6 @@ Research questions:
 - **Why temperature 0?** The answers are repeatable, so the evaluation is fair.
 - **Why did the gate not help?** Near-miss questions score as high as real ones (0.74 vs 0.60 to 0.80), so similarity cannot tell them apart. The prompt rule did the refusing.
 - **Why is it slow?** The laptop has no usable GPU. The model must first read about 2,500 tokens of sources on the CPU. On a GPU it would take 1 to 3 s.
-- **Limitations?** The test set is small (23 answerable questions). The correctness scoring is a single annotator's. Gold is page-level, not sentence-level.
+- **Limitations?** The test set (49 answerable questions) shows the retrieval gain but not a difference between the two LLMs. The correctness scoring is a single annotator's. Gold is page-level, not sentence-level.
 - **Next steps?** A cross-encoder re-ranker for better retrieval, better PDF cleaning (footnotes), a larger test set, and a GPU.
 - **Is any data sent out?** No. Ollama, the embeddings and the index all run locally. The demo works with the internet off.

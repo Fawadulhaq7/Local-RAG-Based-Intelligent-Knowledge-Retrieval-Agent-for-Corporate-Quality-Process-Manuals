@@ -14,7 +14,7 @@
 2. **Refusal.** Click "Within how many days must a full OOS investigation be completed?". qwen says *Not found in the provided manuals*; llama invents "3 working days". This is the main finding: the bigger model is safer.
 3. **Fresh question (real time).** Type your own, for example *Who should approve specifications under ICH Q7?*, choose llama (fast). Point out the steps: retrieve, gate, read (about 30 s on the CPU), then the words stream in.
 4. **Replay.** Click *Rule lookup Q17*, press *Replay in real time*, pick 10x. This is a real recorded run.
-5. Scroll down: **Results** (Recall@5 0.83 for hybrid retrieval), **Errors** (6 types).
+5. Scroll down: **Results** (Recall@5 0.80 for hybrid retrieval, significant), **Errors** (6 types).
 
 ## If something goes wrong
 | Problem | Fix |

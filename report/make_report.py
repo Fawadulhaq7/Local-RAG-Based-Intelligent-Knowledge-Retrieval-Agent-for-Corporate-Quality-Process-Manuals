@@ -312,11 +312,11 @@ def build():
                    "documents off site. This project builds a retrieval-augmented generation (RAG) agent that "
                    "runs entirely on a CPU laptop over 13 public GMP documents (FDA, ICH, EU, WHO; 332 pages). "
                    "It answers with the document and page, and replies \u201cNot found in the provided manuals.\u201d "
-                   "when the evidence is missing. The main contribution is the evaluation: a labelled set of 40 "
-                   "questions (30 answerable, 10 deliberately unanswerable), a comparison of 10 retrieval setups "
+                   "when the evidence is missing. The main contribution is the evaluation: a labelled set of 72 "
+                   "questions (56 answerable, 16 deliberately unanswerable), a comparison of 10 retrieval setups "
                    "(BM25, two embedding models, hybrid fusion, two chunk sizes) and two local LLMs, scored on "
                    "retrieval, correctness, citations, refusals and faithfulness."))
-    story.append(stat_tiles([("332", "pages, 13 manuals"), ("40", "labelled questions"),
+    story.append(stat_tiles([("332", "pages, 13 manuals"), ("72", "labelled questions"),
                              (f2(best["recall@5"]), "best Recall@5"), ("100%", "local, no cloud")]))
 
     # ----- 1 problem -----
@@ -340,14 +340,14 @@ def build():
                    "confidential, so public regulations stand in for them; ISO standards are excluded for copyright."))
     n = Counter((q["answerable"], q["split"]) for q in questions)
     st = Counter(q["style"] for q in questions)
-    story.append(P(f"<b>Question set.</b> 40 questions, each labelled with the gold document and page(s) and a "
+    story.append(P(f"<b>Question set.</b> 72 questions, each labelled with the gold document and page(s) and a "
                    f"short gold answer. Styles: literal ({st['literal']}, reuses the manual's words), paraphrased "
-                   f"({st['paraphrased']}) and scenario ({st['scenario']}, a workplace situation). 10 are unanswerable, "
+                   f"({st['paraphrased']}) and scenario ({st['scenario']}, a workplace situation). 16 are unanswerable, "
                    "including near misses that use the corpus's vocabulary but ask for a number it never gives (for "
                    "example a password length, or a deadline for OOS investigations). A dev split "
                    f"({n[('yes','dev')]} answerable + {n[('no','dev')]} unanswerable) is the only data used for tuning; "
                    f"results are reported on the test split ({n[('yes','test')]} + {n[('no','test')]}). Mean word "
-                   "overlap with the gold page is 67% (literal), 59% (paraphrased) and 26% (scenario). Every gold "
+                   "overlap with the gold page is 67% (literal), 58% (paraphrased) and 33% (scenario). Every gold "
                    "answer was checked against the page text and every unanswerable question against the full corpus."))
     sample = [q for q in questions if q["id"] in ("Q17", "Q31", "Q35")]
     story.append(table([["id", "question", "style", "gold"]] + [
@@ -410,11 +410,11 @@ def build():
     story += bullets([
         f"<b>RQ1.</b> Hybrid BM25 + bge on 450-token chunks is best (Recall@5 {f2(best['recall@5'])}, "
         f"{best['hits@5']}/{best['n']}) against BM25 alone at {f2(bm25_same['recall@5'])}. An exact McNemar test "
-        "gives p = 0.25, so with 23 questions the gain is suggestive but not significant.",
+        "gives p = 0.031: the gain is significant at the 5% level.",
         "<b>RQ2.</b> bge beats MiniLM at both sizes. Larger chunks help MiniLM although it truncates 98% of "
         "450-token chunks to 256 tokens: the kept part still carries more context.",
-        "Style dominates: literal questions are found 8 to 10 times in 10 by every method; scenario questions, "
-        "with 26% word overlap, at most 2 times in 3.",
+        "Style matters: the best setup finds 19 of 22 literal, 13 of 17 paraphrased and 7 of 10 scenario "
+        "questions; scenario questions share only 33% of their words with the gold page.",
         f"The 7-question dev split is too small for model selection: its best setup ({best_dev['method']}, "
         f"{best_dev['chunk_size']}) is the worst on test. The generator's retriever was chosen on the strongest "
         "model and on combining both signals.",
@@ -483,8 +483,8 @@ def build():
     k = 8 if errors else 7
     story += section(k, "Limitations and conclusion")
     story += bullets([
-        "<b>Small test set.</b> 23 answerable test questions give limited statistical power; differences of a "
-        "few questions are not significant.",
+        "<b>Test set size.</b> 49 answerable test questions are enough to show the retrieval gain, but the "
+        "difference between the two LLMs is a few questions and not significant.",
         "<b>Scoring.</b> Correctness scores were drafted with an AI assistant against the gold answers and "
         "checked by the author. A second annotator would make them more reliable.",
         "<b>Page-level gold</b> counts the right page, not the right sentence; <b>CPU speed</b> (about 30 to 60 "
@@ -508,23 +508,23 @@ def build():
 
 # Written after reading the results (Sections 5 and 8). Empty until then.
 GEN_FINDINGS: list[str] = [
-    "<b>qwen2.5:7b is the safer model.</b> It refused all 7 unanswerable test questions and never invented a "
-    "fact; every answer it gave carried a valid citation (18/18), and 16 of them pointed to a gold page.",
+    "<b>qwen2.5:7b is the safer model.</b> It refused all 13 unanswerable test questions and never invented a "
+    "fact; every answer it gave carried a valid citation (42/42), and 35 of them pointed to a gold page.",
     "<b>llama3.2:3b answers more but invents more.</b> It answered two near-miss questions the manuals do not "
     "cover with made-up facts (\"a full OOS investigation within 3 working days\"; \"warehouse at 15 to 30 "
-    "C\"), left 5 answers uncited and wrote 2 citations to sources that do not exist.",
-    "<b>Correctness is close.</b> On the 23 answerable test questions, qwen gave 16 correct and 2 partial "
-    "answers, llama 15 correct and 3 partial. qwen pays for its caution with 5 false refusals (llama 3) and "
-    "is about twice as slow.",
+    "C\"), left 11 answers uncited and wrote 3 citations to sources that do not exist.",
+    "<b>Correctness is tied.</b> On the 49 answerable test questions both models gave 34 correct and 7 partial "
+    "answers. llama gave 4 wrong answers, qwen 1; qwen pays for its caution with 7 false refusals (llama 4) "
+    "and is about twice as slow (70 s against 33 s).",
     "<b>The similarity gate did not help.</b> Near-miss questions score as high as real ones, so the refusals "
     "came from the prompt, not the gate.",
 ]
 CONCLUSION: list[str] = [
     "<b>Conclusion.</b> A fully local RAG agent on a laptop CPU answers GMP questions from 13 public manuals "
-    "with file-and-page citations. Hybrid retrieval (BM25 + bge, RRF) found a gold page in the top 5 for 83% "
-    "of test questions, 13 points above BM25. With qwen2.5:7b the agent answered 16 of 23 test questions "
-    "correctly and refused every unanswerable one without inventing facts. Most remaining errors start in "
-    "retrieval, so better retrieval (for example a cross-encoder re-ranker) is the next step.",
+    "with file-and-page citations. Hybrid retrieval (BM25 + bge, RRF) found a gold page in the top 5 for 80% "
+    "of 49 test questions, 13 points above BM25 (McNemar p = 0.031). With qwen2.5:7b the agent answered 34 of "
+    "49 test questions fully correctly and 7 partly, and refused all 13 unanswerable ones without inventing "
+    "facts. Most remaining errors start in retrieval, so a cross-encoder re-ranker is the next step.",
 ]
 
 

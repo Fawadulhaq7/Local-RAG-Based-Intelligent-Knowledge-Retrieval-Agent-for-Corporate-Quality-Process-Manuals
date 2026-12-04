@@ -333,7 +333,7 @@ Run: `python hybrid.py`
 
 ## Step 7: measure it (`evaluate.py`)
 
-Never trust "it looks right". `questions.csv` has 40 questions with the correct file and page. On the 23 answerable **test** questions we compute:
+Never trust "it looks right". `questions.csv` has 40 questions with the correct file and page. On the 49 answerable **test** questions we compute:
 
 - **Recall@5:** the share of questions where a correct page is in the top 5.
 - **MRR@10:** the average of 1/rank of the first correct page (0 if it is not in the top 10).
@@ -378,11 +378,11 @@ for name, search in methods.items():
 Run: `python evaluate.py`
 **Checkpoint:**
 ```
-bm25    Recall@5 0.74   MRR@10 0.54
-dense   Recall@5 0.74   MRR@10 0.63
-hybrid  Recall@5 0.87   MRR@10 0.71
+bm25    Recall@5 0.69   MRR@10 0.54
+dense   Recall@5 0.67   MRR@10 0.57
+hybrid  Recall@5 0.80   MRR@10 0.66
 ```
-Hybrid beats either one alone. The full project got 0.83; yours is close, but cleaning details shift a question or two.
+Hybrid beats either one alone. The full project also gets 0.80; small cleaning differences can shift a question or two.
 
 **Try:** change `k=60` in `rrf` to `k=1` and to `k=1000`, then rerun. Write down what happens. Only tune on `split == "dev"` questions, never on test.
 

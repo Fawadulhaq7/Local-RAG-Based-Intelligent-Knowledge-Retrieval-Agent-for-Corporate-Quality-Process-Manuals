@@ -29,3 +29,29 @@ Q29,test,literal,What does ALCOA+ stand for?,1,1,,2,3,1,4,1,4,3
 Q30,test,paraphrased,How often should a pharmaceutical manufacturer inspect itself for GMP compliance according to WHO?,10,6,,,8,,,,,6
 Q31,test,scenario,A packaging operator keeps a water bottle and lunch next to the packing line. Is this allowed under WHO GMP?,,,2,6,,,,,,
 Q32,test,paraphrased,"Who is responsible for running a product recall, and what should the recall system achieve?",1,1,1,1,1,1,1,1,1,1
+Q41,test,literal,How should data be protected against damage under EU GMP Annex 11?,,2,3,1,9,1,5,5,,
+Q42,test,scenario,Our LIMS sends test results automatically to the ERP system. What does Annex 11 expect for this electronic data exchange?,,5,,,,10,,,,
+Q43,test,scenario,The marketing authorisation holder is not the manufacturer. What is needed to produce the product quality review?,1,1,1,1,1,1,1,1,1,2
+Q44,test,literal,"Under EU GMP Chapter 4, which record must be kept for each batch processed?",7,1,3,2,4,1,2,2,3,2
+Q45,test,scenario,Only part of a batch was packaged today. Does EU GMP still require a packaging record for it?,2,1,1,8,1,3,1,3,1,1
+Q46,test,literal,Which standard must potable water meet under 21 CFR 211?,1,1,1,1,1,1,1,2,1,7
+Q47,test,scenario,A pressure gauge on the line is out of its specification. Can the operators keep using it under 21 CFR 211?,,,,,,,,,,
+Q48,test,paraphrased,What must happen to a lot of components that does not meet its specifications under 21 CFR 211?,5,3,9,10,5,2,,,,
+Q49,test,paraphrased,"Do failing and suspect results have to be kept in the CGMP records, or only passing ones?",3,7,1,1,1,1,1,1,1,3
+Q50,test,scenario,"During an FDA inspection, may the firm refuse to let the investigator copy electronic data?",1,1,1,1,1,1,1,1,1,1
+Q51,test,literal,Can outlier testing be used to invalidate a chemical assay result?,1,1,1,1,1,1,1,1,1,1
+Q52,test,literal,What should unexpected variation in replicate determinations trigger in the lab?,1,1,1,1,1,1,1,1,1,1
+Q53,test,paraphrased,"After a process is validated, what ongoing program does FDA expect to keep it in control?",,,1,1,3,3,8,5,7,
+Q54,test,literal,Who must review and approve the equipment qualification plan and report in the FDA process validation guidance?,1,1,1,1,1,1,1,1,1,2
+Q55,test,paraphrased,How must automated and electronic equipment be kept working properly according to the FDA process validation guidance?,6,1,1,2,2,1,2,2,,6
+Q56,test,paraphrased,"Once a preventive action has been chosen, what should the company do next under the FDA quality systems guidance?",2,3,5,3,1,1,,,,
+Q57,test,literal,What should a Quality Manual contain under ICH Q10?,,8,5,2,,3,8,3,9,7
+Q58,test,literal,What does ICH Q10 say should be done with performance indicators for quality objectives?,,,6,6,,9,5,3,4,2
+Q59,test,literal,What must be completed before process validation of an API starts under ICH Q7?,,2,3,3,7,1,2,1,1,1
+Q60,test,scenario,A customer sends back a batch of API. What must the return documentation record under ICH Q7?,1,1,1,1,1,1,1,1,1,1
+Q61,test,paraphrased,Is quality risk management a one-time exercise under ICH Q9?,,,,,,,,,,1
+Q62,test,literal,"Under the WHO data integrity guideline, what should happen when discrepancies are identified?",2,10,5,10,2,5,1,2,2,5
+Q63,test,paraphrased,What is management's responsibility for systems under the WHO data integrity guideline?,,6,,,,8,7,4,6,1
+Q64,test,literal,What must the final report of a recall include under WHO GMP?,2,2,1,1,1,1,1,1,2,2
+Q65,test,scenario,Our operators attach labels by hand. What extra control does WHO GMP expect?,,,1,1,2,5,2,1,5,2
+Q66,test,literal,What properties must printed information on packaging materials have under WHO GMP?,,,10,7,,,,9,,
