@@ -374,13 +374,21 @@ def build():
         "(tuned on dev). llama3.2:3b or qwen2.5:7b (4-bit, Ollama) answers at temperature 0 under strict rules; "
         "the [S#] tags are mapped back to file and page.",
     ])
+    story.append(P("<b>Key code.</b> The snippets below are copied from the repository when the report is built.",
+                   "small"))
+    story += code("src/clean.py", "find_repeated_lines")
     story += code("src/retrieve_hybrid.py", "rrf")
+    story += code("src/retrieve_hybrid.py", "retrieve")
     story += code("src/generate.py", start="SYSTEM_PROMPT = f", end='{REFUSAL}"""')
+    story += code("src/generate.py", start="# GATE:", end='yield {"event": "token"')
+    story += code("src/generate.py", "extract_citations")
 
     # ----- 4 retrieval results -----
     story += section(4, "Results: retrieval")
     story.append(P(f"Scored on the {best['n']} answerable test questions. Recall@k: share of questions whose "
                    "gold page is in the top k. MRR@10: mean of 1/rank of the first gold page (0 if not in the top 10)."))
+    story += code("eval/run_retrieval.py", "first_correct_rank")
+    story += code("eval/run_retrieval.py", "mcnemar_p")
     rows = [["method", "chunks", "R@3", "R@5", "MRR@10", "top 5"]]
     for i, r in enumerate(test):
         b = (lambda s: f"<b>{s}</b>") if i == 0 else (lambda s: s)
@@ -465,6 +473,7 @@ def build():
                    "a repeated question returns in about 0.2 s instead of 30 to 70 s; questions queue so one model "
                    "runs on the CPU at a time. The page also replays recorded runs at their true token timings and "
                    "shows the evaluation results. Everything runs locally."))
+    story += code("server.py", start="hit = CACHE.get(", end="for ev in live(m, q):")
     site = FIG / "site.png"
     if site.exists():
         story.append(KeepTogether([fig(site), P("Figure 3. The project website answering a question live: both "
